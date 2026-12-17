@@ -1,8 +1,2 @@
-use anchor_lang::prelude::*;
-
-#[account]
-#[derive(InitSpace)]
-pub struct Counter {
-    pub count: u64,
-    pub authority: Pubkey,
-}
+//! On-chain account structs, one file per account under `state/`.
+//! Config and UserProfile come with task A4, Part with task A5.

@@ -1,10 +1,2 @@
-use anchor_lang::prelude::*;
-
-#[constant]
-pub const COUNTER_SEED: &[u8] = b"counter";
-
-#[constant]
-pub const HELLO_WORLD_LAMPORTS: u64 = 1;
-
-#[constant]
-pub const MAX_COUNT: u64 = 10;
+//! PDA seeds and default parameters (max parts, cooldown, lock).
+//! Filled in by task A4.
