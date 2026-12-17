@@ -1,6 +1,7 @@
 use anchor_lang::prelude::*;
 
 use crate::constants::{MAX_CID_LEN, MAX_NAME_LEN, MAX_PREVIOUS_OWNERS};
+use crate::errors::ErrorCode;
 
 /// Part category, from the least to the most trusted level.
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
@@ -55,4 +56,22 @@ pub struct Part {
     /// Part B: time of the last action on the part, for the cooldown.
     pub last_action_at: i64,
     pub bump: u8,
+}
+
+impl Part {
+    /// Checks the user-supplied metadata before a part is created.
+    pub fn validate_metadata(name: &str, value: u64, ipfs_cid: &str) -> Result<()> {
+        require!(
+            !name.trim().is_empty() && name.len() <= MAX_NAME_LEN,
+            ErrorCode::InvalidName
+        );
+        require!(value > 0, ErrorCode::InvalidValue);
+        require!(
+            !ipfs_cid.is_empty()
+                && ipfs_cid.len() <= MAX_CID_LEN
+                && ipfs_cid.bytes().all(|b| b.is_ascii_alphanumeric()),
+            ErrorCode::InvalidCid
+        );
+        Ok(())
+    }
 }

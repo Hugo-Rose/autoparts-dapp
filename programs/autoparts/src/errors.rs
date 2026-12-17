@@ -14,4 +14,10 @@ pub enum ErrorCode {
     Unauthorized,
     #[msg("This user already owns the maximum number of parts")]
     MaxPartsReached,
+    #[msg("Part name must be between 1 and 32 bytes and not blank")]
+    InvalidName,
+    #[msg("IPFS CID must be 1 to 64 alphanumeric characters")]
+    InvalidCid,
+    #[msg("Part value must be greater than zero")]
+    InvalidValue,
 }
