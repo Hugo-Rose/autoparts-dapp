@@ -21,6 +21,23 @@ Dans Phantom : **Paramètres → Paramètres développeur → Mode testnet**, pu
 Au premier lancement, « Initialiser le programme » crée la `Config` (4 pièces, 5 min, 10 min) avec le wallet
 connecté comme admin, puis « S'enregistrer » crée le profil.
 
+## Écrans
+
+| Route | Écran |
+| --- | --- |
+| `#/` | **Mes pièces** : pièces du wallet connecté (filtre `memcmp` sur `owner`), compteur n / 4 |
+| `#/new` | **Nouvelle pièce** : nom, catégorie, valeur, document → upload IPFS → `mint_part` → fiche JSON publiée sur IPFS |
+| `#/part/<adresse>` | **Pièce** : détails, historique des propriétaires, transfert (propriétaire uniquement), fiche JSON |
+
+La page d'une pièce est lisible **sans wallet** : un acheteur peut vérifier une pièce à partir de son adresse.
+
+## Upload IPFS (Pinata)
+
+Le navigateur n'a jamais la clé Pinata. Il envoie les fichiers à `/pinata/...` ; le serveur Vite
+(`npm run dev` ou `npm run preview`) relaie vers `uploads.pinata.cloud` en ajoutant l'en-tête
+`Authorization` à partir de `PINATA_JWT`, lu dans le **`.env` à la racine du dépôt** (le même que le
+script `npm run ipfs`). Sans clé, la création reste possible en saisissant le CID d'un document déjà publié.
+
 ## Configuration
 
 Variables facultatives dans `app/.env.local` (non versionné) :
