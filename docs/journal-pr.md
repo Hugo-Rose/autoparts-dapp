@@ -321,3 +321,30 @@
 - **Points ouverts / dette technique**
   - Pas de tests automatisés du front (un test Playwright avec un wallet simulé serait possible).
   - Le bouton « Initialiser le programme » est visible pour tout wallet tant que la `Config` n'existe pas (cohérent avec la dette d'A6).
+
+## A13 – Écrans Mes pièces, création avec upload IPFS, historique d'une pièce · PR #13 (https://github.com/Hugo-Rose/autoparts-dapp/pull/13)
+
+- **Ce qui a été fait**
+  - `app/src/pages/MyPartsPage.tsx` : pièces du wallet via `program.account.part.all` + filtre `memcmp` sur `owner` (offset 8), cartes avec badge de catégorie, valeur, date, nombre d'anciens propriétaires, compteur n / 4.
+  - `app/src/pages/NewPartPage.tsx` : formulaire (nom, catégorie, valeur en €, document) ; enchaînement upload du document sur IPFS → `mint_part` (PDA depuis `config.part_count`) → fiche JSON construite depuis le compte on-chain et publiée sur IPFS. Repli : saisie d'un CID existant sans clé Pinata.
+  - `app/src/pages/PartDetailPage.tsx` : page publique d'une pièce (détails, liens IPFS et Explorer, historique des propriétaires, fiche JSON + « Publier l'état actuel sur IPFS ») ; formulaire `transfer_part` pour le propriétaire uniquement.
+  - `app/src/lib/ipfs.ts` + proxy `/pinata` dans `vite.config.ts` ; `PartTypeBadge`, `solana/parts.ts` (`useMyParts`, `usePart`).
+  - Le front importe `metadata/metadata.ts` (A11) : le script et le front produisent le même JSON.
+- **Pourquoi ces choix**
+  - **Clé Pinata jamais dans le navigateur** : une variable `VITE_*` serait copiée dans le bundle JavaScript et lisible par tout visiteur. Le serveur Vite relaie `/pinata` vers Pinata et ajoute l'en-tête `Authorization` à partir de `PINATA_JWT` (même `.env` que le script). Alternative écartée : une fonction serverless dédiée (un service de plus à déployer pour une démo locale).
+  - La fiche JSON est construite **après** le mint, à partir du compte relu on-chain : `createdAt` vient de `Clock::get()`, pas de l'horloge du navigateur.
+  - Si la publication de la fiche échoue après un mint réussi, l'écran le dit et propose d'ouvrir la pièce (la pièce existe, seule la fiche manque ; elle peut être republiée depuis sa page).
+  - Validation côté client (octets UTF-8 du nom, valeur, CID) en plus des contrôles on-chain : l'utilisateur voit l'erreur avant de signer et ne paie pas une transaction vouée à échouer.
+  - Page d'une pièce lisible sans wallet : scénario S4 du cas d'usage (vérification avant achat).
+  - Les dates des anciens propriétaires ne sont pas affichées : le compte ne stocke que leur adresse (taille fixe) ; elles restent consultables dans l'historique des transactions (lien Explorer).
+  - **Problème rencontré** : la branche du plan `feat/app-parts` existait déjà, extraite dans un worktree `/home/hugo/autoparts-a13` créé à 19 h 17 (après le commit A12) que je n'ai pas créé, propre et sans travail en cours, sans session active sur ce dépôt. Git interdit d'extraire une branche dans deux worktrees ; plutôt que de supprimer un worktree inconnu, A13 a été faite sur `feat/app-parts-screens`. Le worktree et sa branche sont laissés intacts.
+- **Contraintes du sujet couvertes** : 1 (choix et affichage des catégories), 3 (compteur n / 4, erreur `MaxPartsReached` traduite), 5 (upload du document et de la fiche JSON sur IPFS, liens passerelle).
+- **Tests ajoutés** : pas de tests automatisés du front. Vérifications : lint 0 warning, build sans warning ; validateur local alimenté par un script (initialisation, 2 utilisateurs, 2 mints, 1 transfert) puis page Pièce ouverte dans Playwright sans wallet : catégorie « Reconditionnée » niveau 2, 180,00 €, historique « créateur → propriétaire actuel », JSON au format imposé, aucune erreur console ; « Publier » sans clé : le proxy relaie, Pinata répond 401, le message « Clé Pinata absente ou refusée » s'affiche. Capture : `docs/img/fiche-piece.png`. Non vérifiable ici : les parcours signés avec Phantom (création, transfert), dont la logique on-chain est couverte par les tests Anchor.
+- **À savoir pour l'oral**
+  - *Comment l'écran « Mes pièces » trouve-t-il mes pièces ?* `getProgramAccounts` filtré par discriminant `Part` et par `memcmp` : les 32 octets à l'offset 8 (champ `owner`) doivent être ma clé publique. C'est le RPC qui filtre, pas le navigateur.
+  - *La clé Pinata est-elle exposée ?* Non : elle reste dans `.env` côté serveur ; le navigateur n'appelle que `/pinata` sur le serveur local.
+  - *Que vérifie un acheteur sur la page d'une pièce ?* Que l'historique et le CID du document sont ceux inscrits on-chain ; il peut recalculer le CID du document reçu et le comparer.
+- **Points ouverts / dette technique**
+  - Le proxy n'existe qu'avec `vite dev` / `vite preview` : pour un hébergement statique, il faudrait une petite fonction serveur équivalente.
+  - Worktree `/home/hugo/autoparts-a13` (branche `feat/app-parts`) d'origine inconnue, à vérifier et supprimer si inutile.
+  - Pas de test end-to-end avec un wallet simulé.
