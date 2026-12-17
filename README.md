@@ -44,4 +44,48 @@ Règles principales :
 
 ## Démarrage
 
-Les instructions d'installation et de lancement seront ajoutées avec le workspace Anchor (tâche A1).
+### Prérequis
+
+Sous Windows, travailler dans **WSL2 (Ubuntu)** et cloner le dépôt côté Linux (`~/autoparts-dapp`),
+pas sur `/mnt/c` ou `/mnt/d` : les builds y sont beaucoup plus rapides.
+
+| Outil | Version utilisée | Installation |
+| --- | --- | --- |
+| Rust | toolchain fixée par `rust-toolchain.toml` (1.89.0) | `curl https://sh.rustup.rs -sSf \| sh` |
+| Solana CLI (Agave) | 4.1.x | `sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"` |
+| Anchor CLI | 1.2.2 | `cargo install --git https://github.com/coral-xyz/anchor avm --locked && avm install 1.2.2 && avm use 1.2.2` |
+| Node.js / npm | 26.x / 11.x | via [nvm](https://github.com/nvm-sh/nvm) |
+
+Paquets système Ubuntu : `build-essential pkg-config libudev-dev llvm libclang-dev protobuf-compiler libssl-dev`.
+
+Un wallet local est nécessaire pour les tests : `solana-keygen new --no-bip39-passphrase`.
+
+### Program ID
+
+L'adresse du programme est fixée dans `declare_id!` (`programs/autoparts/src/lib.rs`) et dans `Anchor.toml`.
+La keypair correspondante, `target/deploy/autoparts-keypair.json`, n'est **pas** versionnée : elle est
+transmise entre membres par un canal privé. Sans elle, `anchor build` en génère une nouvelle ; lancer alors
+`anchor keys sync` en local, sans committer le changement d'ID.
+
+### Lancer le projet
+
+```bash
+npm install
+npm run build   # anchor build
+npm test        # anchor test sur solana-test-validator
+```
+
+`npm test` lance `anchor test --validator legacy`. Anchor 1.x utilise par défaut le validateur Surfpool ;
+le projet reste sur `solana-test-validator`, fourni avec la CLI Solana.
+
+### Structure
+
+```
+programs/autoparts/src/
+├── lib.rs            # point d'entrée, declare_id!, liste des instructions
+├── constants.rs      # seeds et paramètres par défaut
+├── errors.rs         # codes d'erreur
+├── state.rs          # comptes : state/config.rs, user_profile.rs, part.rs, offer.rs
+└── instructions.rs   # handlers : instructions/*.rs
+tests/                # tests Mocha/TypeScript (*.test.ts)
+```
