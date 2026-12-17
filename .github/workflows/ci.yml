@@ -99,8 +99,8 @@ jobs:
       - name: Check that the front IDL is up to date
         run: |
           for f in idl/autoparts.json types/autoparts.ts; do
-            diff <(grep -v '"address"' "target/$f") <(grep -v '"address"' "app/src/${f#*/}") \
-              || { echo "::error::app/src/${f#*/} is stale: run 'npm run sync-idl' in app/"; exit 1; }
+            diff <(grep -v '"address"' "target/$f") <(grep -v '"address"' "app/src/idl/${f#*/}") \
+              || { echo "::error::app/src/idl/${f#*/} is stale: run 'npm run sync-idl' in app/"; exit 1; }
           done
 
       - name: anchor test
