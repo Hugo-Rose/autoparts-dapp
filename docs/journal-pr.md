@@ -118,3 +118,26 @@
   - *Qui paie le compte ?* Le créateur de la pièce, au mint : environ 0,0045 SOL, récupérable si le compte était un jour fermé.
 - **Points ouverts / dette technique**
   - Hamza peut démarrer B1 (`TradeOffer`) dès cette fusion.
+
+## A6 – Instructions initialize, update_config et register_user · PR #6 (https://github.com/Hugo-Rose/autoparts-dapp/pull/6)
+
+- **Ce qui a été fait**
+  - `instructions/initialize.rs` : `initialize(max_parts, cooldown_secs, lock_secs)` crée le PDA `Config` (`init`, seeds `["config"]`), le signataire devient `admin`, `part_count = 0`.
+  - `instructions/update_config.rs` : `update_config(...)` réservé à l'admin (`has_one = admin @ Unauthorized`), mêmes validations.
+  - `instructions/register_user.rs` : `register_user()` crée le PDA `UserProfile` (`["user", owner]`), `part_count = 0`, `registered_at` = `Clock::get()`.
+  - `lib.rs` : les trois handlers branchés dans `#[program]` ; un fichier par instruction, `lib.rs` ne fait que déléguer.
+- **Pourquoi ces choix**
+  - Paramètres passés à `initialize` plutôt que codés en dur : les valeurs du sujet (4, 300, 600) sont les valeurs par défaut (`DEFAULT_*` dans l'IDL) mais restent paramétrables.
+  - `update_config` ajouté au plan : sans lui, « paramétrable » voudrait dire « redéployer ». Il permet aussi à la partie B de tester avec un cooldown court sur le validateur local.
+  - Contrôle d'accès déclaratif (`has_one = admin @ ErrorCode::Unauthorized`) : Anchor vérifie `config.admin == admin.key()` avant d'exécuter le handler.
+  - `init` sur un PDA : un deuxième `initialize` ou un deuxième `register_user` échoue nativement (compte déjà existant), sans code d'erreur à écrire.
+  - Horodatage via `Clock::get()` : le client ne peut pas mentir sur la date d'enregistrement.
+- **Contraintes du sujet couvertes** : 3 (profil utilisateur qui porte le compteur), 4 (durées paramétrables dans `Config`).
+- **Tests ajoutés** : aucun dans cette PR ; les tests de succès et d'erreur (`InvalidConfig`, `Unauthorized`, double enregistrement) sont la tâche A9, comme prévu par le plan. `anchor build` sans warning, `npm test` vert, IDL vérifié (3 instructions).
+- **À savoir pour l'oral**
+  - *Qu'est-ce qui empêche un inconnu de modifier les paramètres ?* `has_one = admin` : la clé `admin` stockée dans `Config` doit être le signataire, sinon `Unauthorized` (6001).
+  - *Pourquoi un utilisateur doit-il s'enregistrer ?* Son `UserProfile` porte le compteur de pièces qui applique la limite de 4 ; sans profil, impossible de vérifier la limite en O(1).
+  - *Que se passe-t-il si on appelle `initialize` deux fois ?* La contrainte `init` échoue car le PDA `["config"]` existe déjà : la configuration ne peut pas être écrasée.
+- **Points ouverts / dette technique**
+  - N'importe qui peut appeler `initialize` le premier après un déploiement (et devenir admin). Acceptable en localnet/devnet ; en production il faudrait restreindre à l'autorité de mise à jour du programme.
+  - Baisser `max_parts` sous le nombre de pièces déjà possédées ne retire rien : l'utilisateur garde ses pièces mais ne peut plus en recevoir.
