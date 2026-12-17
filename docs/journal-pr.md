@@ -3,7 +3,7 @@
 ## Résumé de la partie A (Hugo) · tag `v0.5-partie-a`
 
 Les 14 tâches de la partie A sont fusionnées dans `main` (squash) ; de A2 à A14, chaque fusion a eu lieu avec une CI verte (A1 précède la CI et a été testée en local).
-État final : programme Anchor de 6 instructions, 37 tests Mocha verts, front React avec 3 écrans,
+État final : programme Anchor de 5 instructions (initialize, update_config, register_user, mint_part, transfer_part), 37 tests Mocha verts, front React avec 3 écrans,
 script IPFS, rapport technique (sections A).
 
 | Tâche | Branche | PR | Statut |
