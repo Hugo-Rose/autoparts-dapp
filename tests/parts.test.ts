@@ -34,9 +34,12 @@ describe("parts: configuration", () => {
       .signers([signer])
       .rpc();
 
-  it("initialize rejects max_parts = 0 (InvalidConfig)", async function () {
+  it("initialize rejects invalid parameters (InvalidConfig)", async function () {
+    // Anchor creates the Config PDA before running the handler checks, so this
+    // test needs a fresh program: Anchor.toml loads this file before the others.
     if (await provider.connection.getAccountInfo(configPda())) this.skip();
     await expectAnchorError(initialize(0, 300, 600), "InvalidConfig");
+    await expectAnchorError(initialize(4, -1, 600), "InvalidConfig");
   });
 
   it("initialize creates Config with the subject's parameters", async () => {
