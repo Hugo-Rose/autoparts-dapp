@@ -25,23 +25,34 @@ script IPFS, rapport technique (sections A).
 
 Ordre suivi : A9 avant A8 (autorisé par les dépendances) pour tester `mint_part` avant d'écrire le transfert.
 
+### Suivis après le tag
+
+| Suivi | PR | Statut |
+| --- | --- | --- |
+| README : client Anchor du front `@anchor-lang/core` | [#16](https://github.com/Hugo-Rose/autoparts-dapp/pull/16) | fusionnée, CI verte |
+| `initialize` réservé à l'upgrade authority | [#17](https://github.com/Hugo-Rose/autoparts-dapp/pull/17) | fusionnée, CI verte |
+| Jobs CI déclarés status checks obligatoires sur `main` | [#18](https://github.com/Hugo-Rose/autoparts-dapp/pull/18) | fusionnée, CI verte |
+| Issues B1 à B9 (#19 à #27) + journal | [#28](https://github.com/Hugo-Rose/autoparts-dapp/pull/28) | fusionnée, CI verte |
+
+**À partir de la partie B, plus de fusion avec `--admin`** : chaque PR attend l'approbation de l'autre membre et les deux checks CI.
+
 ### Points ouverts
 
 **Organisation et Git**
 
-1. **Aucune PR n'a été relue par Hamza** : toutes ont été fusionnées avec `gh pr merge --squash --admin` (contournement de l'approbation obligatoire), comme demandé. Le plan prévoit une relecture croisée : Hamza peut encore commenter les PR fusionnées.
-2. La CI n'est pas déclarée « check obligatoire » dans la protection de `main`, et la protection ne s'applique pas aux admins : la règle « pas de fusion avec CI rouge » a été tenue manuellement.
+1. **Aucune PR de la partie A (ni les suivis #16 à #28) n'a été relue par Hamza** : toutes ont été fusionnées avec `gh pr merge --squash --admin`, comme demandé. Hamza peut encore commenter les PR fusionnées. À partir de la partie B, fusion uniquement après relecture.
+2. ~~La CI n'est pas déclarée « check obligatoire »~~ : **résolu** par #18. Reste : `enforce_admins` est à `false`, donc un admin peut encore contourner la règle.
 3. Les commits squashés sur `main` sont attribués à l'adresse principale du compte GitHub (`rosehugo15@…`) alors que les commits locaux utilisent l'adresse noreply : `git shortlog -sne` affiche deux lignes pour Hugo, toutes deux rattachées au compte `Hugo-Rose`.
 4. Les messages de squash reprennent les trailers `Co-Authored-By: Claude` des commits de branche : Claude apparaît comme co-auteur sur `main`. Décision à prendre (garder, ou l'assumer explicitement à l'oral).
 5. A13 a été faite sur `feat/app-parts-screens` au lieu de `feat/app-parts` : cette branche était déjà extraite dans un worktree `/home/hugo/autoparts-a13` d'origine inconnue (propre, aucune modification), laissé intact. À vérifier puis supprimer (`git worktree remove /home/hugo/autoparts-a13 && git branch -D feat/app-parts`).
-6. Pas d'issues GitHub par tâche ni de tableau GitHub Projects (prévus par le plan).
+6. Issues : **résolu pour la partie B** (#19 à #27, label `partie-b`, assignées à Hamza). Les tâches A, déjà terminées, n'ont pas d'issue. Le tableau GitHub Projects n'est pas créé (`gh project` demande le scope `project` sur le jeton).
 7. Hamza est collaborateur (écriture) mais pas admin : il faudrait une organisation GitHub.
 8. La keypair du programme (`target/deploy/autoparts-keypair.json`) doit être transmise à Hamza par un canal privé.
-9. Le dossier Windows `D:\Projets\autoparts-dapp` n'est plus à jour (le dépôt de travail est `~/autoparts-dapp` dans WSL).
+9. ~~Le dossier Windows `D:\Projets\autoparts-dapp` n'est plus à jour~~ : il a été resynchronisé sur `main`. Le dépôt de travail reste `~/autoparts-dapp` dans WSL.
 
 **Programme**
 
-10. `initialize` peut être appelé par n'importe qui juste après un déploiement (le premier devient admin).
+10. ~~`initialize` appelable par n'importe qui~~ : **résolu** par #17 (réservé à l'upgrade authority). Pour la démo locale, lancer le validateur avec `--upgradeable-program` (voir `app/README.md`).
 11. Baisser `max_parts` sous le nombre de pièces déjà possédées ne retire rien (l'utilisateur ne peut juste plus en recevoir).
 12. Règles de conversion C1 à C5 (`docs/cas-usage.md`) à valider par Hamza avant B4.
 13. Partie B : brancher cooldown et lock (`timing.rs`) sur `mint_part` / `transfer_part` ; les tests de `transfer.test.ts` qui enchaînent les transferts devront alors passer `cooldown_secs` à 0 via `update_config` ou utiliser bankrun.
@@ -479,3 +490,28 @@ Ordre suivi : A9 avant A8 (autorisé par les dépendances) pour tester `mint_par
   - *Pourquoi exiger une branche à jour ?* Deux PR vertes séparément peuvent casser `main` une fois combinées ; avec `strict`, la CI valide la combinaison.
 - **Points ouverts / dette technique**
   - Passer `enforce_admins` à `true` pour que la règle « pas de fusion sans relecture » s'applique aussi aux admins : il suffit de modifier le JSON et de relancer le script.
+
+## Suivi 4 – Issues GitHub des tâches B1 à B9 · PR #28 (https://github.com/Hugo-Rose/autoparts-dapp/pull/28)
+
+- **Ce qui a été fait**
+  - Label `partie-b` créé (« Tâches de la partie B (Hamza) : échanges et règles temporelles »).
+  - 9 issues créées, B1 #19 à B9 #27, avec le label `partie-b` et assignées à Hamza (`2zrhun`). Il avait déjà accepté l'invitation : collaborateur avec droit d'écriture, aucune invitation en attente.
+  - Contenu de chaque issue : intitulé, branche et dépendances repris du tableau de `docs/plan.md`, fichiers concernés (structure du plan), contraintes du sujet, rappel des règles de contribution. Les dépendances sont liées : tâches A par leur PR (A3 #3, A5 #5, A8 #9), tâches B par leur issue.
+  - `docs/plan.md` : liste des issues sous le tableau de la partie B.
+  - Résumé en tête de ce journal : tableau des suivis #16 à #28, points ouverts 2, 6, 9 et 10 marqués comme résolus.
+- **Pourquoi ces choix**
+  - Une issue par tâche, que la PR fermera (`Closes #n`), comme le prévoient les règles de contribution du plan : l'avancement de la partie B se suit dans GitHub.
+  - Une section « À savoir » dans les issues où la partie A impose quelque chose :
+    - B2 : impact du cooldown sur `transfer.test.ts`, champs `locked_until` et `last_action_at` déjà présents ;
+    - B4 : règles C1 à C5 à valider avant de coder ;
+    - B5 : programme à charger comme upgradeable depuis #17 ;
+    - B7 : synchronisation de l'IDL contrôlée par la CI.
+  - Pas d'issue rétroactive pour les tâches A, terminées : la trace est dans leurs PR et dans ce journal.
+  - **Problème rencontré** : au premier passage, le lien vers une dépendance B placée en fin de cellule n'a pas été ajouté (motif `sed` trop strict). Les issues B3 à B9 ont été corrigées par `gh issue edit` et vérifiées une par une.
+- **Contraintes du sujet couvertes** : aucune directement (organisation) ; les issues indiquent les contraintes 2, 3, 4 et 6 traitées par chaque tâche B.
+- **Tests ajoutés** : aucun (organisation et documentation).
+- **À savoir pour l'oral**
+  - *Comment suit-on l'avancement de la partie B ?* Avec les issues `partie-b`, qui se ferment automatiquement à la fusion des PR (`Closes #n`).
+  - *Comment éviter les conflits sur `lib.rs` et `errors.rs` ?* Chacun ajoute uniquement ses lignes et rebase sur `main` juste avant la PR ; la protection exige en plus une branche à jour (#18).
+- **Points ouverts / dette technique**
+  - Le tableau GitHub Projects n'est pas créé : le jeton `gh` n'a pas le scope `project` (`gh auth refresh -s project` pour l'ajouter).
