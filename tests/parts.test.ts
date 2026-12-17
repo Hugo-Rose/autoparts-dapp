@@ -34,6 +34,18 @@ describe("parts: configuration", () => {
       .signers([signer])
       .rpc();
 
+  it("initialize rejects a wallet that is not the upgrade authority (NotUpgradeAuthority)", async () => {
+    const intruder = await newUser();
+    await expectAnchorError(
+      program.methods
+        .initialize(4, new BN(300), new BN(600))
+        .accountsPartial({ admin: intruder.publicKey, config: configPda() })
+        .signers([intruder])
+        .rpc(),
+      "NotUpgradeAuthority",
+    );
+  });
+
   it("initialize rejects invalid parameters (InvalidConfig)", async function () {
     // Anchor creates the Config PDA before running the handler checks, so this
     // test needs a fresh program: Anchor.toml loads this file before the others.
