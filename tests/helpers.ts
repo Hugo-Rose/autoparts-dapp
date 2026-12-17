@@ -128,6 +128,26 @@ export async function mintPart(
   return { part, id };
 }
 
+/** Transfers `part` from `owner` to the registered user `recipient`. */
+export async function transferPart(
+  owner: Keypair,
+  part: PublicKey,
+  recipient: PublicKey,
+  overrides: { fromProfile?: PublicKey } = {}
+): Promise<string> {
+  return program.methods
+    .transferPart()
+    .accountsPartial({
+      owner: owner.publicKey,
+      config: configPda(),
+      part,
+      fromProfile: overrides.fromProfile ?? userPda(owner.publicKey),
+      toProfile: userPda(recipient),
+    })
+    .signers([owner])
+    .rpc();
+}
+
 // ---------- Assertions ----------
 
 /** Expects the promise to fail with the given Anchor error code name (e.g. "MaxPartsReached"). */
