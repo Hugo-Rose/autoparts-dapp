@@ -14,6 +14,19 @@ pub const CONFIG_SEED: &[u8] = b"config";
 #[constant]
 pub const USER_SEED: &[u8] = b"user";
 
+/// Seed of a `Part` PDA: `["part", id as u64 little endian]`.
+#[constant]
+pub const PART_SEED: &[u8] = b"part";
+
+/// Maximum length of a part name, in bytes.
+pub const MAX_NAME_LEN: usize = 32;
+
+/// Maximum length of an IPFS CID (CIDv0 = 46 chars, CIDv1 base32 = 59 chars).
+pub const MAX_CID_LEN: usize = 64;
+
+/// Number of previous owners kept in a `Part` account (fixed account size).
+pub const MAX_PREVIOUS_OWNERS: usize = 10;
+
 /// Maximum number of parts a user may own at the same time.
 #[constant]
 pub const DEFAULT_MAX_PARTS: u8 = 4;
