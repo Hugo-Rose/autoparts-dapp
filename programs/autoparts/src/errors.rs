@@ -20,4 +20,8 @@ pub enum ErrorCode {
     InvalidCid,
     #[msg("Part value must be greater than zero")]
     InvalidValue,
+    #[msg("Only the current owner can transfer this part")]
+    NotPartOwner,
+    #[msg("A part cannot be transferred to its current owner")]
+    TransferToSelf,
 }
