@@ -47,4 +47,15 @@ pub mod autoparts {
     pub fn register_user(ctx: Context<RegisterUser>) -> Result<()> {
         instructions::register_user::handle_register_user(ctx)
     }
+
+    /// Creates a part owned by the signer (4 parts max per user).
+    pub fn mint_part(
+        ctx: Context<MintPart>,
+        name: String,
+        part_type: PartType,
+        value: u64,
+        ipfs_cid: String,
+    ) -> Result<()> {
+        instructions::mint_part::handle_mint_part(ctx, name, part_type, value, ipfs_cid)
+    }
 }
