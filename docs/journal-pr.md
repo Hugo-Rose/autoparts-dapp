@@ -458,3 +458,24 @@ Ordre suivi : A9 avant A8 (autorisé par les dépendances) pour tester `mint_par
 - **Points ouverts / dette technique**
   - Démo locale : il faut lancer le validateur avec `--upgradeable-program` et l'adresse Phantom (documenté). Avec l'ancienne commande `--bpf-program`, personne ne peut plus initialiser.
   - Le transfert de l'autorité de mise à jour ne change pas l'admin déjà enregistré (`Config.admin`), ce qui est voulu.
+
+## Suivi 3 – CI déclarée comme status check obligatoire sur main · PR #18 (https://github.com/Hugo-Rose/autoparts-dapp/pull/18)
+
+- **Ce qui a été fait**
+  - `.github/branch-protection.json` : protection complète de `main`. Elle ajoute les status checks requis `anchor build + test` et `app lint + build` (GitHub Actions, `app_id` 15368, `strict: true`) et conserve les règles existantes : 1 approbation, avis périmés annulés, ni force-push ni suppression.
+  - `scripts/protect-main.sh` : applique le fichier via `gh api -X PUT repos/<repo>/branches/main/protection`.
+  - Protection appliquée sur le dépôt et vérifiée avec `gh api …/protection` (les deux checks sont listés, `strict: true`).
+  - README : règle décrite dans la section « Organisation ».
+- **Pourquoi ces choix**
+  - Les deux jobs sont requis, pas seulement `anchor build + test` : le job front contrôle le lint et le build de `app/`, qu'une PR de la partie B peut casser (IDL, types).
+  - Les checks sont identifiés par `app_id` (GitHub Actions), pas seulement par leur nom : un autre service ne peut pas publier un statut du même nom pour débloquer la fusion.
+  - `strict: true` : une PR doit être à jour avec `main` avant d'être fusionnée, donc la CI a tourné sur le code tel qu'il sera après la fusion. Contrepartie : quand les deux membres fusionnent en parallèle, il faut cliquer sur « Update branch » puis attendre la CI.
+  - Configuration versionnée plutôt que réglée à la main dans l'interface : la règle est relue dans une PR, et on peut la réappliquer si le dépôt est recréé ou transféré dans une organisation.
+  - `enforce_admins` reste à `false` : les admins peuvent encore contourner les règles. À partir de la partie B, on ne fusionne plus avec `--admin` : chaque PR attend l'approbation de l'autre membre. C'est une règle d'équipe ; on peut la rendre technique avec `enforce_admins: true` (voir points ouverts).
+- **Contraintes du sujet couvertes** : aucune contrainte fonctionnelle ; organisation (GitHub Flow, CI).
+- **Tests ajoutés** : aucun ; JSON validé (`python3 -m json.tool`), script exécuté avec succès, CI verte sur cette PR.
+- **À savoir pour l'oral**
+  - *Que se passe-t-il si un test échoue sur une PR ?* Le bouton de fusion est bloqué tant que les deux checks ne sont pas verts.
+  - *Pourquoi exiger une branche à jour ?* Deux PR vertes séparément peuvent casser `main` une fois combinées ; avec `strict`, la CI valide la combinaison.
+- **Points ouverts / dette technique**
+  - Passer `enforce_admins` à `true` pour que la règle « pas de fusion sans relecture » s'applique aussi aux admins : il suffit de modifier le JSON et de relancer le script.

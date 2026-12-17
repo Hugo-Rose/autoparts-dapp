@@ -35,7 +35,9 @@ Règles principales :
 - Rapport technique : [`docs/rapport-technique.md`](docs/rapport-technique.md).
 - Journal des pull requests : [`docs/journal-pr.md`](docs/journal-pr.md).
 - GitHub Flow : `main` protégée, une branche par tâche (`<type>/<sujet>`), fusion par pull request relue
-  par l'autre membre, CI verte obligatoire.
+  par l'autre membre, CI verte obligatoire (les deux jobs de la CI sont des status checks requis,
+  branche à jour avec `main` exigée ; configuration versionnée dans `.github/branch-protection.json`,
+  appliquée par `scripts/protect-main.sh`).
 - Commits au format [Conventional Commits](https://www.conventionalcommits.org/).
 - Jalons taggés : `v0.1-setup`, `v0.5-partie-a`, `v1.0-rendu`.
 
