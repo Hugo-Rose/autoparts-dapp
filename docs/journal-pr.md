@@ -94,3 +94,27 @@
   - *Comment la taille du compte est-elle calculée ?* 8 octets de discriminant Anchor + `INIT_SPACE` généré par `InitSpace` (32 + 1 + 8 + 8 + 8 + 1 = 58 octets pour `Config`).
 - **Points ouverts / dette technique**
   - `max_parts` est un `u8` : 255 pièces maximum par utilisateur, largement suffisant ici.
+
+## A5 – Compte Part (métadonnées, historique, champs de la partie B) · PR #5 (https://github.com/Hugo-Rose/autoparts-dapp/pull/5)
+
+- **Ce qui a été fait**
+  - `state/part.rs` : enum `PartType { Occasion, Reconditionnee, Certifiee }` avec `level()` (1 à 3), utile aux règles de conversion C2/C3 de la partie B.
+  - Compte `Part` : `owner`, `id`, `name` (32 octets max), `part_type`, `value` (centimes d'euro), `ipfs_cid` (64 caractères max), `previous_owners` (`Vec<Pubkey>`, 10 max), `created_at`, `last_transfer_at`, `locked_until`, `last_action_at`, `bump`.
+  - `constants.rs` : `PART_SEED = "part"`, `MAX_NAME_LEN`, `MAX_CID_LEN`, `MAX_PREVIOUS_OWNERS`.
+  - Taille du compte : 8 (discriminant) + 510 octets = 518 octets, soit environ 0,0045 SOL de rent-exemption.
+- **Pourquoi ces choix**
+  - Toutes les tailles sont bornées (`#[max_len]`) : un compte Solana a une taille fixée à sa création ; une `String` ou un `Vec` non borné est impossible.
+  - `owner` en premier champ : le front liste les pièces d'un wallet avec un seul filtre `memcmp` à l'offset 8, sans lire tous les comptes.
+  - PDA `["part", id]` avec un id séquentiel plutôt que `["part", owner, …]` : l'adresse d'une pièce ne change pas quand elle change de propriétaire, l'historique reste attaché à la même adresse.
+  - `value` en `u64` de centimes : pas de flottants on-chain (non déterministes et non supportés par Borsh de façon sûre).
+  - Identifiants Rust sans accents (`Reconditionnee`, `Certifiee`) : les accents ne sont pas autorisés dans les identifiants de l'IDL ; le front affiche les libellés accentués.
+  - `locked_until` et `last_action_at` ajoutés dès maintenant (consigne) : Hamza peut écrire `timing.rs` sans migrer le compte.
+  - `last_transfer_at = 0` signifie « jamais transférée » ; écarté : `Option<i64>` (1 octet de plus et des `match` partout pour un cas simple).
+- **Contraintes du sujet couvertes** : 1 (catégories à niveaux), 4 (champs `locked_until` / `last_action_at`), 5 (`ipfs_cid`).
+- **Tests ajoutés** : aucun dans cette PR (le compte n'est créé par aucune instruction) ; couvert par les tests de `mint_part` en A9. `anchor build` sans warning, `npm test` vert.
+- **À savoir pour l'oral**
+  - *Pourquoi limiter l'historique à 10 propriétaires ?* La taille du compte est fixe ; 10 clés = 320 octets. Au-delà, on garde les 10 plus récents (A8) ; l'historique complet reste reconstructible à partir des transactions on-chain.
+  - *Où est le « hash » du format JSON ?* C'est `ipfs_cid` : un CID IPFS est lui-même une empreinte (multihash) du document, donc modifier le document change le CID.
+  - *Qui paie le compte ?* Le créateur de la pièce, au mint : environ 0,0045 SOL, récupérable si le compte était un jour fermé.
+- **Points ouverts / dette technique**
+  - Hamza peut démarrer B1 (`TradeOffer`) dès cette fusion.
