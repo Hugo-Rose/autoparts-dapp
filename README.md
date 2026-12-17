@@ -1,5 +1,7 @@
 # AutoParts DApp – traçabilité de pièces automobiles sur Solana
 
+[![CI](https://github.com/Hugo-Rose/autoparts-dapp/actions/workflows/ci.yml/badge.svg)](https://github.com/Hugo-Rose/autoparts-dapp/actions/workflows/ci.yml)
+
 Projet Web3 SUPINFO réalisé en binôme.
 
 ## Description
