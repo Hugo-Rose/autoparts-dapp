@@ -204,3 +204,27 @@
 - **Points ouverts / dette technique**
   - Le test `initialize rejects max_parts = 0` est ignoré (`skip`) si la configuration existe déjà (par exemple avec `--skip-local-validator`) ; `InvalidConfig` reste couvert par `update_config`.
   - Les tests de la partie B qui feront des actions rapprochées devront baisser le cooldown via `update_config` ou utiliser bankrun.
+
+## A8 – transfer_part (previousOwners, lastTransferAt, limite de 4) · PR #9 (https://github.com/Hugo-Rose/autoparts-dapp/pull/9)
+
+- **Ce qui a été fait**
+  - `instructions/transfer_part.rs` : `transfer_part()` avec les comptes `owner` (signataire), `config`, `part`, `from_profile`, `to_profile`.
+  - Contrôles : `has_one = owner @ NotPartOwner` sur la pièce, seeds de `from_profile` liées au signataire, `to_profile.owner != owner @ TransferToSelf`, puis `MaxPartsReached` si le destinataire a déjà `max_parts` pièces.
+  - `Part::record_transfer(new_owner, now)` : ajoute l'ancien propriétaire à `previous_owners` (au-delà de 10, le plus ancien sort), met à jour `owner`, `last_transfer_at` et `last_action_at`.
+  - Compteurs : `from_profile.part_count - 1`, `to_profile.part_count + 1`.
+  - Codes ajoutés à la fin de l'enum : `NotPartOwner` (6006), `TransferToSelf` (6007).
+- **Pourquoi ces choix**
+  - Destinataire désigné par son `UserProfile` (et non par une simple clé publique) : un wallet non enregistré ne peut pas recevoir de pièce, et son compteur existe forcément pour appliquer la limite.
+  - Les seeds de `to_profile` sont calculées à partir de son propre champ `owner` : on prouve que c'est bien un profil du programme, sans paramètre supplémentaire.
+  - `record_transfer` est une méthode de `Part` : la même logique d'historique servira dans `accept_offer` (partie B), sans duplication.
+  - Historique « fenêtre glissante » (on retire le plus ancien) plutôt qu'une erreur quand la liste est pleine : sinon une pièce deviendrait intransférable après 10 propriétaires.
+  - **Problème rencontré** : Anchor 1.x refuse un compte mutable passé deux fois (`ConstraintDuplicateMutableAccount`) *avant* les contraintes personnalisées ; un transfert à soi-même renvoyait donc cette erreur générique au lieu de `TransferToSelf`. Changer l'ordre des champs ne suffit pas. Solution : l'attribut `dup` sur `to_profile` (prévu par Anchor) désactive ce contrôle pour ce champ ; notre contrainte `TransferToSelf` garantit que les deux profils ne sont jamais le même compte quand le handler s'exécute. Alternative écartée : supprimer `TransferToSelf` et laisser l'erreur générique (message moins clair, code d'erreur du sujet perdu).
+  - Les règles de la partie B (cooldown, lock) ne sont pas appliquées ici : `last_action_at` est mis à jour pour que Hamza les branche (B2).
+- **Contraintes du sujet couvertes** : 3 (limite de 4 côté destinataire), historique des propriétaires et `lastTransferAt` (format de métadonnées imposé).
+- **Tests ajoutés** : dans la PR A10 (plan). Vérifié en local avant la PR : les 9 tests de transfert passent contre ce code (28 passing au total). Cette PR : `anchor build` sans warning, `npm test` 19 passing.
+- **À savoir pour l'oral**
+  - *Qu'est-ce qui empêche Mallory de transférer la pièce d'Alice ?* `has_one = owner` : le champ `part.owner` doit être égal au signataire, sinon `NotPartOwner` ; et la signature est vérifiée par le runtime Solana.
+  - *Et si Alice passe le profil de Carol comme expéditeur pour ne pas décrémenter le sien ?* Les seeds de `from_profile` sont `["user", signataire]` : tout autre profil échoue sur `ConstraintSeeds` (testé en A10).
+  - *Pourquoi `dup` n'ouvre-t-il pas de faille ?* Le seul cas où les deux profils sont identiques est le transfert à soi-même, rejeté par `TransferToSelf` avant l'exécution du handler.
+- **Points ouverts / dette technique**
+  - Partie B : `transfer_part` devra appeler les helpers de `timing.rs` (cooldown sur `last_action_at`, `locked_until` posé chez le destinataire).
