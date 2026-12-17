@@ -257,3 +257,37 @@
   - *Pourquoi ne pas tester le cooldown ici ?* C'est la partie B ; il faut avancer l'horloge (bankrun), ce que fait `timing.test.ts`.
 - **Points ouverts / dette technique**
   - Quand Hamza branchera le cooldown (5 min) sur `transfer_part`, les tests à transferts successifs de ce fichier devront tourner avec `cooldown_secs = 0` (via `update_config` dans un `before`) ou être portés sur bankrun.
+
+## A11 – Script d'upload IPFS (document + JSON de métadonnées) · PR #11 (https://github.com/Hugo-Rose/autoparts-dapp/pull/11)
+
+- **Ce qui a été fait**
+  - `metadata/metadata.ts` : type `PartMetadata` (format imposé `name`, `type`, `value`, `hash`, `previousOwners`, `createdAt`, `lastTransferAt`), `buildMetadata(part)` (compte on-chain → JSON), `validateMetadata(json)` (liste des problèmes).
+  - `metadata/pinata.ts` : `uploadToPinata` / `uploadJson` (API Pinata v3, `network=public`), `gatewayUrl`. JWT lu dans `PINATA_JWT`, `fetch` injectable.
+  - `metadata/upload.ts` + script `npm run ipfs -- doc <fichier> | part <adresse> | json <fichier.json>`.
+  - `metadata/examples/` (deux fiches valides), `metadata/README.md` (format et usage), `.env.example` (`PINATA_JWT`, `PINATA_GATEWAY`, `RPC_URL`). `.env` est ignoré par git.
+  - `tsconfig.json` : `es2022`, types Node (`@types/node`) ; `Anchor.toml` charge `setup` et `parts` en premier.
+- **Pourquoi ces choix**
+  - Deux objets IPFS distincts : le **document** (facture, certificat) dont le CID est gravé on-chain au mint (champ `hash`), et la **fiche JSON**, instantané de l'état on-chain. Écarté : stocker le CID de la fiche on-chain, car la fiche change à chaque transfert alors que le document, lui, est figé ; la chaîne reste la source de vérité.
+  - `createdAt` / `lastTransferAt` en ISO 8601 (lisible dans une passerelle) et `lastTransferAt: null` quand la pièce n'a jamais été transférée (plutôt que 1970-01-01). `value` reste en centimes, comme on-chain, pour éviter les arrondis.
+  - `type` avec les libellés accentués (« Reconditionnée ») : c'est la vue destinée aux humains ; l'enum Rust garde des identifiants ASCII.
+  - Pinata API v3 (`uploads.pinata.cloud/v3/files`) en réseau **public** : sinon le fichier est privé et inaccessible depuis une passerelle publique. Pas de SDK Pinata : `fetch` et `FormData` sont natifs dans Node 26, une dépendance de moins.
+  - `.env` chargé par `process.loadEnvFile` (natif Node), pas de `dotenv`.
+  - **Problème rencontré** : `metadata.test.ts` passe alphabétiquement avant `parts.test.ts` et créait la `Config` le premier ; le test « initialize rejette des paramètres invalides » aurait été ignoré. Tentative écartée : valider les paramètres dans une contrainte de compte. Anchor crée les comptes `init` avant d'évaluer les contraintes, donc l'erreur devenait « account already in use ». Solution retenue : `Anchor.toml` charge explicitement `setup.test.ts` et `parts.test.ts` en premier ; un fichier listé deux fois n'est exécuté qu'une fois (cache `require`).
+- **Contraintes du sujet couvertes** : 5 (IPFS : document et métadonnées au format imposé), 6 (tests).
+- **Tests ajoutés**
+  - `metadata: JSON format › builds the imposed JSON format from an on-chain part` → exactement les 7 champs, libellé « Certifiée », `hash` = CID on-chain, `lastTransferAt` null, `createdAt` ISO = horodatage on-chain, JSON valide.
+  - `› reflects transfers in previousOwners and lastTransferAt` → après un transfert réel : `[alice]` et date ISO du transfert.
+  - `› maps the three categories to their labels` → et erreur sur une catégorie inconnue.
+  - `› accepts every example in metadata/examples` → les exemples livrés respectent le format.
+  - `› reports missing, unexpected and malformed fields` → 8 types d'erreurs détectés.
+  - `metadata: Pinata upload › uploads JSON as a public file with the JWT as bearer token` → URL, POST, en-tête `Authorization`, `network=public`, nom, contenu du fichier.
+  - `› refuses to upload without a key` → aucun appel réseau sans `PINATA_JWT`.
+  - `› surfaces Pinata HTTP errors` → message avec le statut 401.
+  - `› builds gateway URLs`.
+- **À savoir pour l'oral**
+  - *Pourquoi le CID suffit-il à prouver l'authenticité du document ?* Le CID est dérivé du contenu (hash) : le moindre octet modifié donne un autre CID. Comme le CID est on-chain et immuable, on vérifie un document en recalculant son CID.
+  - *Où est la clé Pinata ?* Dans `.env`, ignoré par git ; le dépôt ne contient que `.env.example`. La CI n'en a pas besoin : les tests remplacent `fetch` par un faux.
+  - *Si Pinata disparaît, les données sont-elles perdues ?* Les données de traçabilité sont on-chain ; IPFS ne fait que les exposer. Le document reste récupérable tant qu'un nœud IPFS l'épingle (on peut le ré-épingler ailleurs avec le même CID).
+- **Points ouverts / dette technique**
+  - Pas d'upload réel testé ici (aucune clé disponible dans l'environnement de développement) : à valider une fois avec une vraie clé avant la démo (`npm run ipfs -- json metadata/examples/demarreur-certifie.json`).
+  - Les adresses de `previousOwners` des exemples sont fictives.
