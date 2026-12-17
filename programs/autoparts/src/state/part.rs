@@ -74,4 +74,19 @@ impl Part {
         );
         Ok(())
     }
+
+    /// Moves the part to `new_owner` at time `now` and records the history.
+    ///
+    /// The current owner is appended to `previous_owners`; when the list is
+    /// full, the oldest entry is dropped so that the account size stays fixed.
+    /// Shared by `transfer_part` and, in part B, by `accept_offer`.
+    pub fn record_transfer(&mut self, new_owner: Pubkey, now: i64) {
+        if self.previous_owners.len() >= MAX_PREVIOUS_OWNERS {
+            self.previous_owners.remove(0);
+        }
+        self.previous_owners.push(self.owner);
+        self.owner = new_owner;
+        self.last_transfer_at = now;
+        self.last_action_at = now;
+    }
 }

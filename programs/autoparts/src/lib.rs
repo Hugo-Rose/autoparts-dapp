@@ -58,4 +58,9 @@ pub mod autoparts {
     ) -> Result<()> {
         instructions::mint_part::handle_mint_part(ctx, name, part_type, value, ipfs_cid)
     }
+
+    /// Transfers a part to another registered user (recipient limited to 4 parts).
+    pub fn transfer_part(ctx: Context<TransferPart>) -> Result<()> {
+        instructions::transfer_part::handle_transfer_part(ctx)
+    }
 }
