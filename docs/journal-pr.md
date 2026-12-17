@@ -49,3 +49,25 @@
 - **Points ouverts / dette technique**
   - Le check CI n'est pas encore déclaré « obligatoire » dans la protection de `main` ; la règle est appliquée manuellement.
   - Le front (A12) devra ajouter son propre build à la CI.
+
+## A3 – Cas d'usage et règles de conversion entre catégories · PR #3 (https://github.com/Hugo-Rose/autoparts-dapp/pull/3)
+
+- **Ce qui a été fait**
+  - `docs/cas-usage.md` : contexte (confiance sur le marché de la pièce d'occasion), quatre acteurs (administrateur, particulier, garage, vérificateur).
+  - Les trois niveaux de tokenisation : 1 Occasion, 2 Reconditionnée, 3 Certifiée, avec le document IPFS attendu pour chacun.
+  - Règles métier R1 à R9 (enregistrement, 4 pièces max, validation des champs, propriétaire seul à transférer, historique borné à 10, cooldown, lock, horloge on-chain), avec l'instruction qui applique chacune.
+  - Règles de conversion C1 à C5 pour `accept_offer` (partie B) ; cinq scénarios (S1 à S5) ; hors périmètre.
+  - README : liens vers le cas d'usage et ce journal.
+- **Pourquoi ces choix**
+  - Échange 1 contre 1 : le nombre de pièces de chaque participant ne change pas, la limite de 4 reste respectée sans cas particulier.
+  - C2 (écart d'un niveau, la pièce de niveau inférieur doit valoir au moins autant) et C3 (Occasion ↔ Certifiée interdit) : une règle simple, vérifiable on-chain avec deux comparaisons, qui empêche de « monter » de catégorie gratuitement. Écartés : un taux de conversion pondéré par catégorie (plus difficile à expliquer et à tester) et une montée de catégorie par l'administrateur (nouvelle instruction hors plan).
+  - La catégorie est immuable après le mint : la traçabilité repose sur le document fourni à la création.
+  - Historique borné à 10 propriétaires : un compte Solana a une taille fixe allouée à la création ; une liste non bornée est impossible.
+- **Contraintes du sujet couvertes** : 1 (niveaux), 2 (règles d'échange, spécifiées), 3 (limite de 4), 4 (cooldown/lock, spécifiés), 5 (document IPFS).
+- **Tests ajoutés** : aucun (documentation) ; CI verte.
+- **À savoir pour l'oral**
+  - *Pourquoi interdire Occasion ↔ Certifiée ?* Pour ne pas sauter l'étape de reconditionnement : on ne gagne qu'un niveau par échange, et seulement en cédant au moins autant de valeur.
+  - *Qui garantit qu'une pièce « Certifiée » l'est vraiment ?* La catégorie est déclarative ; la preuve est le document IPFS (certificat) dont le CID est inscrit on-chain et donc infalsifiable après coup. Pas de KYC (hors périmètre).
+  - *Pourquoi le paiement n'est-il pas géré ?* Le transfert matérialise la cession ; gérer le paiement demanderait un séquestre, hors du sujet.
+- **Points ouverts / dette technique**
+  - Les règles C1 à C5 sont une proposition : Hamza doit les valider avant B4 et mettre à jour le document s'il les change.

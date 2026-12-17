@@ -31,6 +31,8 @@ Règles principales :
 ## Organisation
 
 - Plan de répartition détaillé : [`docs/plan.md`](docs/plan.md).
+- Cas d'usage, règles métier et règles de conversion : [`docs/cas-usage.md`](docs/cas-usage.md).
+- Journal des pull requests : [`docs/journal-pr.md`](docs/journal-pr.md).
 - GitHub Flow : `main` protégée, une branche par tâche (`<type>/<sujet>`), fusion par pull request relue
   par l'autre membre, CI verte obligatoire.
 - Commits au format [Conventional Commits](https://www.conventionalcommits.org/).
