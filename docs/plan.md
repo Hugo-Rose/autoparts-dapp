@@ -104,6 +104,8 @@ Vingt-trois tâches : 14 en partie A pour Hugo, 9 en partie B pour Hamza. Chaque
 | B8 | Rapport technique : sections échanges et temps | `docs/rapport-b` | B6 |
 | B9 | Matrice de couverture des tests + README final | `docs/couverture` | B5, B6 |
 
+Issues GitHub de la partie B (label `partie-b`, assignées à Hamza) : B1 #19 · B2 #20 · B3 #21 · B4 #22 · B5 #23 · B6 #24 · B7 #25 · B8 #26 · B9 #27.
+
 Si l’un termine en avance, il écrit des tests supplémentaires sur le code de l’autre plutôt que de reprendre une tâche déjà attribuée.
 
 ## Planning par phases
