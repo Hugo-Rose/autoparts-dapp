@@ -291,3 +291,32 @@
 - **Points ouverts / dette technique**
   - Pas d'upload réel testé ici (aucune clé disponible dans l'environnement de développement) : à valider une fois avec une vraie clé avant la démo (`npm run ipfs -- json metadata/examples/demarreur-certifie.json`).
   - Les adresses de `previousOwners` des exemples sont fictives.
+
+## A12 – Socle front (Phantom, client Anchor, layout) · PR #12 (https://github.com/Hugo-Rose/autoparts-dapp/pull/12)
+
+- **Ce qui a été fait**
+  - `app/` : React 19 + Vite 8 + TypeScript, lint oxlint en mode « warnings = erreurs ».
+  - `src/solana/WalletContext.tsx` (Phantom via `@solana/wallet-adapter`), `src/solana/program.ts` (`useProgram()` : client `@anchor-lang/core` signataire si un wallet est connecté, lecture seule sinon ; PDA `config` / `user` / `part`), `src/solana/accounts.ts` (`useConfig`, `useUserProfile`).
+  - `src/components/Layout.tsx` (en-tête, navigation, bouton wallet, pied de page réseau/programme), `StatusPanel.tsx` (paramètres de la `Config`, profil, solde ; boutons Initialiser / S'enregistrer / Airdrop), `TxStatus.tsx`.
+  - `src/lib/` : `errors.ts` (codes du programme → messages en français), `router.ts` (routage par hash), `useAsync`, `useTransaction`, `format.ts` (dates, euros, liens IPFS et Explorer).
+  - CI : job `app lint + build` et contrôle que `app/src/idl` (copie de l'IDL et des types) correspond à l'IDL généré par `anchor build`.
+- **Pourquoi ces choix**
+  - `@anchor-lang/core` dans le front, la même bibliothèque que les tests (consigne) : un seul client, les mêmes types générés `Autoparts`.
+  - Copie de l'IDL dans `app/src/idl` plutôt qu'un import de `../target` : le front se construit sans compiler le programme (CI plus rapide) ; la CI détecte une copie périmée. Le champ `address` est exclu de la comparaison car la CI utilise sa propre keypair de programme.
+  - Client en lecture seule sans wallet : un vérificateur peut consulter une pièce sans Phantom (scénario S4 du cas d'usage).
+  - Routage par hash (`#/part/<adresse>`) plutôt que `react-router` : trois écrans, aucune dépendance de plus, fonctionne sur n'importe quel hébergement statique.
+  - Valeurs par défaut d'`initialize` lues dans les constantes de l'IDL (`defaultMaxParts`…) : aucune duplication entre Rust et front.
+  - **Problèmes rencontrés** :
+    1. `vite build` avertissait que `@anchor-lang/core` importe `fs` et `process` (utilisés uniquement par `NodeWallet.local()`, jamais appelé dans le navigateur). Remplacement explicite par des stubs (`src/stubs/`) via `resolve.alias`.
+    2. Bundle de 880 kB (265 kB gzip), au-dessus du seuil d'avertissement de 500 kB : taille normale pour web3.js + Anchor + wallet adapter ; seuil relevé à 1 000 kB avec un commentaire. Écarté : découper le bundle (peu de gain, tout est nécessaire dès l'écran d'accueil).
+    3. Le lint React signalait un `setState` synchrone dans un effet et des dépendances non vérifiables dans `useAsync` : réécrit avec une clé texte et une `ref` pour la fonction.
+  - TypeScript 7 et Vite 8 sont les versions générées par `create-vite` ; conservées.
+- **Contraintes du sujet couvertes** : interface de la DApp (wallet Phantom, client Anchor) ; prépare 1, 3 et 5 côté utilisateur (A13).
+- **Tests ajoutés** : pas de tests automatisés du front (hors périmètre du plan). Vérifications : `npm run lint` 0 warning, `npm run build` sans warning ; validateur local + `vite preview` ouverts dans Playwright : la page s'affiche, le client lit la chaîne (« Programme : Non initialisé »), aucune erreur console. Non vérifiable ici : la signature avec Phantom (extension de navigateur).
+- **À savoir pour l'oral**
+  - *Comment le front signe-t-il une transaction ?* `useAnchorWallet()` fournit l'interface de signature de Phantom ; `AnchorProvider` construit la transaction, Phantom affiche la demande, l'utilisateur signe, le provider l'envoie au RPC. La clé privée ne quitte jamais Phantom.
+  - *Pourquoi un polyfill `Buffer` ?* web3.js et Anchor manipulent des `Buffer` (API Node) ; le navigateur n'en a pas, on installe le paquet `buffer` en global avant tout import.
+  - *Comment Phantom parle-t-il au validateur local ?* Mode testnet de Phantom + réseau « Solana Localnet » (`127.0.0.1:8899`) ; le front utilise le même RPC.
+- **Points ouverts / dette technique**
+  - Pas de tests automatisés du front (un test Playwright avec un wallet simulé serait possible).
+  - Le bouton « Initialiser le programme » est visible pour tout wallet tant que la `Config` n'existe pas (cohérent avec la dette d'A6).
