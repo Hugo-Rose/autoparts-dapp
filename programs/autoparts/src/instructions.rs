@@ -1,3 +1,9 @@
 //! Instruction handlers, one file per instruction under `instructions/`.
-//! initialize and register_user come with task A6, mint_part with A7,
-//! transfer_part with A8.
+
+pub mod initialize;
+pub mod register_user;
+pub mod update_config;
+
+pub use initialize::*;
+pub use register_user::*;
+pub use update_config::*;

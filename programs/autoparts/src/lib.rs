@@ -13,7 +13,38 @@ pub mod state;
 
 use anchor_lang::prelude::*;
 
+pub use constants::*;
+pub use instructions::*;
+pub use state::*;
+
 declare_id!("6MHDYVpxq4ofHDtNDy77vtEnePiDfx2Qw9snT5MxAHwH");
 
 #[program]
-pub mod autoparts {}
+pub mod autoparts {
+    use super::*;
+
+    /// Creates the global `Config` (admin = signer).
+    pub fn initialize(
+        ctx: Context<Initialize>,
+        max_parts: u8,
+        cooldown_secs: i64,
+        lock_secs: i64,
+    ) -> Result<()> {
+        instructions::initialize::handle_initialize(ctx, max_parts, cooldown_secs, lock_secs)
+    }
+
+    /// Changes the parameters stored in `Config` (admin only).
+    pub fn update_config(
+        ctx: Context<UpdateConfig>,
+        max_parts: u8,
+        cooldown_secs: i64,
+        lock_secs: i64,
+    ) -> Result<()> {
+        instructions::update_config::handle_update_config(ctx, max_parts, cooldown_secs, lock_secs)
+    }
+
+    /// Creates the `UserProfile` of the signer.
+    pub fn register_user(ctx: Context<RegisterUser>) -> Result<()> {
+        instructions::register_user::handle_register_user(ctx)
+    }
+}
