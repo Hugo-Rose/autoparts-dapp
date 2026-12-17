@@ -422,3 +422,14 @@ Ordre suivi : A9 avant A8 (autorisé par les dépendances) pour tester `mint_par
   - *Qu'est-ce qui coûte de l'argent à l'utilisateur ?* La rent des comptes créés (≈ 0,0045 SOL par pièce, ≈ 0,001 SOL par profil) et les frais de transaction ; les lectures sont gratuites.
   - *Quelle est la principale limite de sécurité ?* `initialize` non restreint après déploiement, et la catégorie déclarative (pas de vérification des garages).
 - **Points ouverts / dette technique** : voir le résumé en tête de journal.
+
+## Suivi 1 – README : client Anchor du front · PR #16 (https://github.com/Hugo-Rose/autoparts-dapp/pull/16)
+
+- **Ce qui a été fait**
+  - `README.md`, section « Stack » : `@coral-xyz/anchor` remplacé par `@anchor-lang/core`, le client réellement utilisé par le front (`app/package.json`) et par les tests.
+- **Pourquoi ces choix** : la consigne impose la même bibliothèque pour le front et les tests. Avec Anchor 1.x, le paquet `@coral-xyz/anchor` a été renommé `@anchor-lang/core`, et le README d'origine (A1) n'avait pas été mis à jour.
+- **Contraintes du sujet couvertes** : aucune directement (documentation).
+- **Tests ajoutés** : aucun (documentation).
+- **À savoir pour l'oral**
+  - *Pourquoi `@anchor-lang/core` et pas `@coral-xyz/anchor` ?* C'est le nom du client TypeScript à partir d'Anchor 1.x, et il doit correspondre à la version de la CLI qui génère l'IDL.
+- **Points ouverts** : aucun.

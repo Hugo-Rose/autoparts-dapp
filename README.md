@@ -44,7 +44,7 @@ Règles principales :
 - **Programme on-chain** : Rust, [Anchor](https://www.anchor-lang.com/), Solana
 - **Tests** : TypeScript, Mocha/Chai, `solana-bankrun` pour les règles temporelles
 - **Stockage décentralisé** : IPFS via Pinata
-- **Front** : React + Vite, `@solana/wallet-adapter` (Phantom), `@coral-xyz/anchor`
+- **Front** : React + Vite, `@solana/wallet-adapter` (Phantom), client Anchor `@anchor-lang/core` (le même que les tests)
 - **CI** : GitHub Actions
 
 ## Démarrage
