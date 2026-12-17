@@ -92,4 +92,14 @@ programs/autoparts/src/
 ├── state.rs          # comptes : state/config.rs, user_profile.rs, part.rs, offer.rs
 └── instructions.rs   # handlers : instructions/*.rs
 tests/                # tests Mocha/TypeScript (*.test.ts)
+metadata/             # format JSON des métadonnées et script d'upload IPFS (Pinata)
+app/                  # front React + Vite (voir app/README.md)
 ```
+
+### Front
+
+```bash
+cd app && npm install && npm run dev   # http://localhost:5173, validateur local requis
+```
+
+Détails (Phantom sur localnet, variables `VITE_*`, synchronisation de l'IDL) : [`app/README.md`](app/README.md).

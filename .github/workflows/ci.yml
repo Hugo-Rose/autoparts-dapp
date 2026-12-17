@@ -94,5 +94,39 @@ jobs:
             exit 1
           fi
 
+      # The front embeds a copy of the IDL (app/src/idl). It must match the
+      # program; the address is ignored because CI uses its own program keypair.
+      - name: Check that the front IDL is up to date
+        run: |
+          for f in idl/autoparts.json types/autoparts.ts; do
+            diff <(grep -v '"address"' "target/$f") <(grep -v '"address"' "app/src/idl/${f#*/}") \
+              || { echo "::error::app/src/idl/${f#*/} is stale: run 'npm run sync-idl' in app/"; exit 1; }
+          done
+
       - name: anchor test
         run: npm test -- --skip-build
+
+  app:
+    name: app lint + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (warnings are errors)
+        run: npm run lint
+
+      - name: Type-check and build
+        run: npm run build
