@@ -228,3 +228,32 @@
   - *Pourquoi `dup` n'ouvre-t-il pas de faille ?* Le seul cas où les deux profils sont identiques est le transfert à soi-même, rejeté par `TransferToSelf` avant l'exécution du handler.
 - **Points ouverts / dette technique**
   - Partie B : `transfer_part` devra appeler les helpers de `timing.rs` (cooldown sur `last_action_at`, `locked_until` posé chez le destinataire).
+
+## A10 – Tests transfert et historique des propriétaires · PR #10 (https://github.com/Hugo-Rose/autoparts-dapp/pull/10)
+
+- **Ce qui a été fait**
+  - `tests/helpers.ts` : `transferPart(owner, part, recipient, { fromProfile? })`, avec la possibilité de forcer un faux profil expéditeur pour les tests d'attaque.
+  - `tests/transfer.test.ts` : 9 tests sur `transfer_part` (4 succès, 5 refus).
+  - Suite complète : 28 tests (2 setup + 17 parts + 9 transfer), environ 40 s en local, 1 min 15 en CI.
+- **Pourquoi ces choix**
+  - Chaque test de refus vérifie aussi que l'état n'a pas bougé (propriétaire, historique vide) : on prouve l'atomicité, pas seulement le message d'erreur.
+  - Le test de la borne fait 11 transferts entre 12 utilisateurs distincts plutôt que des allers-retours entre deux : chaque entrée de l'historique est identifiable, on vérifie précisément *quelle* entrée a été retirée (la plus ancienne).
+  - Les champs immuables (nom, catégorie, valeur, CID, `createdAt`) sont revérifiés après transfert : la traçabilité repose sur le fait qu'ils ne changent jamais.
+  - Utilisateurs créés en parallèle (`Promise.all`) pour réduire la durée des tests.
+- **Contraintes du sujet couvertes** : 3 (limite de 4 côté destinataire), 6 (succès + chaque code d'erreur de `transfer_part`), historique `previousOwners` / `lastTransferAt` du format de métadonnées.
+- **Tests ajoutés**
+  - `moves the part, records the previous owner and lastTransferAt` → nouveau propriétaire, `previousOwners = [alice]`, `lastTransferAt` dans l'intervalle de l'horloge, `lastActionAt = lastTransferAt`, champs immuables inchangés.
+  - `updates the part counters of both profiles` → Alice 0, Bob 1.
+  - `keeps the ownership history in order across several transfers` → Alice → Bob → Carol → Alice donne `[alice, bob, carol]`.
+  - `keeps only the last 10 previous owners` → après 11 transferts, 10 entrées, `users[0]` retiré.
+  - `rejects a signer that does not own the part (NotPartOwner)` → la pièce reste à Alice.
+  - `rejects a transfer to the current owner (TransferToSelf)`.
+  - `rejects a recipient that already owns 4 parts (MaxPartsReached)` → la pièce reste à Alice, historique vide.
+  - `rejects a recipient that is not registered` → `AccountNotInitialized`.
+  - `rejects a forged sender profile` → `ConstraintSeeds` (Alice ne peut pas décrémenter le compteur de Carol).
+- **À savoir pour l'oral**
+  - *Comment savez-vous que l'historique ne peut pas être falsifié ?* Il n'est écrit que par `record_transfer`, appelée par le programme lors d'un transfert signé par le propriétaire ; aucune instruction ne permet de l'éditer, et le test des 11 transferts vérifie son contenu exact.
+  - *Qu'arrive-t-il à une transaction refusée ?* Elle est annulée en bloc : aucun compte n'est modifié (vérifié dans les tests de refus) ; seuls les frais de transaction sont prélevés.
+  - *Pourquoi ne pas tester le cooldown ici ?* C'est la partie B ; il faut avancer l'horloge (bankrun), ce que fait `timing.test.ts`.
+- **Points ouverts / dette technique**
+  - Quand Hamza branchera le cooldown (5 min) sur `transfer_part`, les tests à transferts successifs de ce fichier devront tourner avec `cooldown_secs = 0` (via `update_config` dans un `before`) ou être portés sur bankrun.
