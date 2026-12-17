@@ -310,6 +310,7 @@
     1. `vite build` avertissait que `@anchor-lang/core` importe `fs` et `process` (utilisés uniquement par `NodeWallet.local()`, jamais appelé dans le navigateur). Remplacement explicite par des stubs (`src/stubs/`) via `resolve.alias`.
     2. Bundle de 880 kB (265 kB gzip), au-dessus du seuil d'avertissement de 500 kB : taille normale pour web3.js + Anchor + wallet adapter ; seuil relevé à 1 000 kB avec un commentaire. Écarté : découper le bundle (peu de gain, tout est nécessaire dès l'écran d'accueil).
     3. Le lint React signalait un `setState` synchrone dans un effet et des dépendances non vérifiables dans `useAsync` : réécrit avec une clé texte et une `ref` pour la fonction.
+    4. Premier run CI **rouge** : le contrôle d'IDL comparait avec `app/src/autoparts.json` au lieu de `app/src/idl/autoparts.json` (bug de chemin dans le workflow, pas dans l'IDL). Corrigé, vérifié en local, PR fusionnée seulement après une CI verte.
   - TypeScript 7 et Vite 8 sont les versions générées par `create-vite` ; conservées.
 - **Contraintes du sujet couvertes** : interface de la DApp (wallet Phantom, client Anchor) ; prépare 1, 3 et 5 côté utilisateur (A13).
 - **Tests ajoutés** : pas de tests automatisés du front (hors périmètre du plan). Vérifications : `npm run lint` 0 warning, `npm run build` sans warning ; validateur local + `vite preview` ouverts dans Playwright : la page s'affiche, le client lit la chaîne (« Programme : Non initialisé »), aucune erreur console. Non vérifiable ici : la signature avec Phantom (extension de navigateur).
