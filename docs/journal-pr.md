@@ -1,5 +1,60 @@
 # Journal des pull requests
 
+## Résumé de la partie A (Hugo) · tag `v0.5-partie-a`
+
+Les 14 tâches de la partie A sont fusionnées dans `main` (squash) ; de A2 à A14, chaque fusion a eu lieu avec une CI verte (A1 précède la CI et a été testée en local).
+État final : programme Anchor de 6 instructions, 37 tests Mocha verts, front React avec 3 écrans,
+script IPFS, rapport technique (sections A).
+
+| Tâche | Branche | PR | Statut |
+| --- | --- | --- | --- |
+| A1 – Workspace Anchor, structure, README | `chore/setup` | [#1](https://github.com/Hugo-Rose/autoparts-dapp/pull/1) | fusionnée (avant la CI : testée en local) |
+| A2 – CI GitHub Actions | `chore/ci` | [#2](https://github.com/Hugo-Rose/autoparts-dapp/pull/2) | fusionnée, CI verte |
+| A3 – Cas d'usage et règles de conversion | `docs/cas-usage` | [#3](https://github.com/Hugo-Rose/autoparts-dapp/pull/3) | fusionnée, CI verte |
+| A4 – `Config`, `UserProfile`, constantes, erreurs | `feat/state-user` | [#4](https://github.com/Hugo-Rose/autoparts-dapp/pull/4) | fusionnée, CI verte |
+| A5 – Compte `Part` | `feat/state-part` | [#5](https://github.com/Hugo-Rose/autoparts-dapp/pull/5) | fusionnée, CI verte |
+| A6 – `initialize`, `update_config`, `register_user` | `feat/register` | [#6](https://github.com/Hugo-Rose/autoparts-dapp/pull/6) | fusionnée, CI verte |
+| A7 – `mint_part` | `feat/mint-part` | [#7](https://github.com/Hugo-Rose/autoparts-dapp/pull/7) | fusionnée, CI verte |
+| A9 – Helpers + tests enregistrement, mint, limite | `test/parts` | [#8](https://github.com/Hugo-Rose/autoparts-dapp/pull/8) | fusionnée, CI verte |
+| A8 – `transfer_part` | `feat/transfer` | [#9](https://github.com/Hugo-Rose/autoparts-dapp/pull/9) | fusionnée, CI verte |
+| A10 – Tests transfert et historique | `test/transfer` | [#10](https://github.com/Hugo-Rose/autoparts-dapp/pull/10) | fusionnée, CI verte |
+| A11 – Script d'upload IPFS | `feat/ipfs` | [#11](https://github.com/Hugo-Rose/autoparts-dapp/pull/11) | fusionnée, CI verte |
+| A12 – Socle front | `feat/app-base` | [#12](https://github.com/Hugo-Rose/autoparts-dapp/pull/12) | fusionnée, CI verte (1er run rouge : bug du contrôle d'IDL, corrigé avant fusion) |
+| A13 – Écrans pièces | `feat/app-parts-screens` ⚠ | [#13](https://github.com/Hugo-Rose/autoparts-dapp/pull/13) | fusionnée, CI verte |
+| A14 – Rapport technique (sections A) | `docs/rapport-a` | [#14](https://github.com/Hugo-Rose/autoparts-dapp/pull/14) | fusionnée, CI verte |
+
+Ordre suivi : A9 avant A8 (autorisé par les dépendances) pour tester `mint_part` avant d'écrire le transfert.
+
+### Points ouverts
+
+**Organisation et Git**
+
+1. **Aucune PR n'a été relue par Hamza** : toutes ont été fusionnées avec `gh pr merge --squash --admin` (contournement de l'approbation obligatoire), comme demandé. Le plan prévoit une relecture croisée : Hamza peut encore commenter les PR fusionnées.
+2. La CI n'est pas déclarée « check obligatoire » dans la protection de `main`, et la protection ne s'applique pas aux admins : la règle « pas de fusion avec CI rouge » a été tenue manuellement.
+3. Les commits squashés sur `main` sont attribués à l'adresse principale du compte GitHub (`rosehugo15@…`) alors que les commits locaux utilisent l'adresse noreply : `git shortlog -sne` affiche deux lignes pour Hugo, toutes deux rattachées au compte `Hugo-Rose`.
+4. Les messages de squash reprennent les trailers `Co-Authored-By: Claude` des commits de branche : Claude apparaît comme co-auteur sur `main`. Décision à prendre (garder, ou l'assumer explicitement à l'oral).
+5. A13 a été faite sur `feat/app-parts-screens` au lieu de `feat/app-parts` : cette branche était déjà extraite dans un worktree `/home/hugo/autoparts-a13` d'origine inconnue (propre, aucune modification), laissé intact. À vérifier puis supprimer (`git worktree remove /home/hugo/autoparts-a13 && git branch -D feat/app-parts`).
+6. Pas d'issues GitHub par tâche ni de tableau GitHub Projects (prévus par le plan).
+7. Hamza est collaborateur (écriture) mais pas admin : il faudrait une organisation GitHub.
+8. La keypair du programme (`target/deploy/autoparts-keypair.json`) doit être transmise à Hamza par un canal privé.
+9. Le dossier Windows `D:\Projets\autoparts-dapp` n'est plus à jour (le dépôt de travail est `~/autoparts-dapp` dans WSL).
+
+**Programme**
+
+10. `initialize` peut être appelé par n'importe qui juste après un déploiement (le premier devient admin).
+11. Baisser `max_parts` sous le nombre de pièces déjà possédées ne retire rien (l'utilisateur ne peut juste plus en recevoir).
+12. Règles de conversion C1 à C5 (`docs/cas-usage.md`) à valider par Hamza avant B4.
+13. Partie B : brancher cooldown et lock (`timing.rs`) sur `mint_part` / `transfer_part` ; les tests de `transfer.test.ts` qui enchaînent les transferts devront alors passer `cooldown_secs` à 0 via `update_config` ou utiliser bankrun.
+
+**IPFS et front**
+
+14. Aucun upload réel vers Pinata n'a été testé (pas de clé dans l'environnement de développement) : à valider avec une vraie clé (`npm run ipfs -- json metadata/examples/demarreur-certifie.json`).
+15. Les parcours signés avec Phantom (création, transfert depuis le front) n'ont pas pu être testés automatiquement ; la logique on-chain est couverte par les tests Anchor, la lecture par une vérification Playwright.
+16. Le proxy Pinata n'existe qu'avec `vite dev` / `vite preview` (pas d'hébergement statique sans fonction serveur).
+17. Pas de tests automatisés du front.
+
+---
+
 ## A1 – Initialiser le workspace Anchor, la structure et le README · PR #1 (https://github.com/Hugo-Rose/autoparts-dapp/pull/1)
 
 - **Ce qui a été fait**
@@ -348,3 +403,22 @@
   - Le proxy n'existe qu'avec `vite dev` / `vite preview` : pour un hébergement statique, il faudrait une petite fonction serveur équivalente.
   - Worktree `/home/hugo/autoparts-a13` (branche `feat/app-parts`) d'origine inconnue, à vérifier et supprimer si inutile.
   - Pas de test end-to-end avec un wallet simulé.
+
+## A14 – Rapport technique, sections tokenisation, limites, IPFS · PR #14 (https://github.com/Hugo-Rose/autoparts-dapp/pull/14)
+
+- **Ce qui a été fait**
+  - `docs/rapport-technique.md`, sections 1 à 8 de la partie A : architecture, modèle de données (3 PDA, tailles), tokenisation à niveaux et `mint_part`, transfert et historique, limite de 4 / paramètres / horodatages, IPFS (document + fiche, format, clé, proxy), tests (un test par code d'erreur), limites connues.
+  - Capture de la page d'une pièce intégrée (`docs/img/fiche-piece.png`).
+  - Emplacement réservé pour les sections de la partie B (Hamza, B8) ; lien vers le rapport dans le README.
+  - Résumé de la partie A ajouté en tête de ce journal.
+- **Pourquoi ces choix**
+  - Le rapport explique les *décisions* (PDA, tailles bornées, compteur O(1), CID immuable, clé hors navigateur) plutôt que de paraphraser le code ; chaque affirmation renvoie à un mécanisme vérifiable (contrainte Anchor, test).
+  - Tous les chiffres (tailles de comptes, 37 tests, répartition par fichier) ont été recalculés à partir du code au moment de la rédaction.
+  - Section « Limites connues » : mieux vaut annoncer les limites que les laisser découvrir à l'oral.
+- **Contraintes du sujet couvertes** : documentation des contraintes 1, 3, 5 et 6 (partie A).
+- **Tests ajoutés** : aucun (documentation) ; CI verte, 37 tests.
+- **À savoir pour l'oral**
+  - *En une phrase, pourquoi Solana + IPFS ?* La chaîne garantit qui possède quoi et depuis quand, sans tiers de confiance ; IPFS stocke les documents trop gros pour la chaîne, et leur CID inscrit on-chain prouve qu'ils n'ont pas été modifiés.
+  - *Qu'est-ce qui coûte de l'argent à l'utilisateur ?* La rent des comptes créés (≈ 0,0045 SOL par pièce, ≈ 0,001 SOL par profil) et les frais de transaction ; les lectures sont gratuites.
+  - *Quelle est la principale limite de sécurité ?* `initialize` non restreint après déploiement, et la catégorie déclarative (pas de vérification des garages).
+- **Points ouverts / dette technique** : voir le résumé en tête de journal.
