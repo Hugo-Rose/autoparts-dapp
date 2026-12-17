@@ -164,3 +164,43 @@
 - **Points ouverts / dette technique**
   - Concurrence sur `part_count` : en cas de forte charge, les mints sont sérialisés ; acceptable pour le projet.
   - Partie B : `last_action_at` est déjà initialisé au mint ; Hamza branche le cooldown dessus (B2).
+
+## A9 – Helpers de test et tests enregistrement, mint, limite de 4 · PR #8 (https://github.com/Hugo-Rose/autoparts-dapp/pull/8)
+
+- **Ce qui a été fait**
+  - `tests/helpers.ts` : provider et client Anchor partagés, calcul des PDA (`configPda`, `userPda`, `partPda`), `chainTime()` (lit le sysvar Clock), `newUser` (airdrop), `ensureConfig`, `registerUser`, `newRegisteredUser`, `mintPart`.
+  - Assertions `expectAnchorError(promise, "Code")` (erreur Anchor par nom) et `expectFailure(promise, "fragment")` (erreurs système, lues dans le message et les logs).
+  - `tests/parts.test.ts` : 17 tests répartis en trois `describe` (configuration, `register_user`, `mint_part`).
+  - Tâche faite avant A8 (le plan l'autorise : A9 ne dépend que d'A7) pour tester `mint_part` avant d'écrire le transfert.
+- **Pourquoi ces choix**
+  - Un utilisateur neuf par test (`newRegisteredUser`) : les tests sont indépendants malgré le validateur partagé (la limite de 4 d'un test ne pollue pas les autres).
+  - Horodatages vérifiés contre l'horloge du validateur (`chainTime()` avant/après) et non contre l'heure du PC : c'est la même source que `Clock::get()`.
+  - Erreurs vérifiées par **nom** (`MaxPartsReached`) et non par numéro (6002) : le test reste lisible et ne casse pas si Hamza ajoute des codes à la suite.
+  - `update_config` remet les valeurs par défaut à la fin de son test : les fichiers de test suivants (partie B) partent d'une configuration connue.
+  - Écarté : bankrun pour ces tests. Il n'y a pas d'horloge à avancer ici ; le validateur local suffit et teste le vrai déploiement. Bankrun reste prévu pour les tests temporels (B5).
+- **Contraintes du sujet couvertes** : 1 (trois catégories), 3 (limite de 4 au mint), 5 (CID stocké et validé), 6 (tests : succès + chaque code d'erreur des instructions A6/A7).
+- **Tests ajoutés**
+  - `initialize rejects max_parts = 0 (InvalidConfig)` → paramètres invalides refusés avant création.
+  - `initialize creates Config with the subject's parameters` → admin = signataire, 4 / 300 / 600.
+  - `initialize cannot run a second time` → le PDA `config` existe déjà.
+  - `exposes the default parameters as IDL constants` → `defaultMaxParts = 4`, `defaultCooldownSecs = 300`, `defaultLockSecs = 600`.
+  - `update_config lets the admin change the parameters` → modification puis retour aux valeurs par défaut.
+  - `update_config rejects a signer that is not the admin (Unauthorized)`.
+  - `update_config rejects negative durations (InvalidConfig)` → cooldown ou lock négatif.
+  - `register_user › creates a UserProfile…` → owner, compteur à 0, `registered_at` dans l'intervalle de l'horloge.
+  - `register_user › cannot register the same wallet twice`.
+  - `mint_part › mints a part with its metadata, timestamps and counters` → tous les champs, `created_at`, compteurs `Config` et `UserProfile`.
+  - `mint_part › supports the three categories` → Occasion, Reconditionnée, Certifiée.
+  - `mint_part › enforces the 4-part limit (MaxPartsReached)` → 4 mints OK, le 5e refusé, compteur resté à 4.
+  - `mint_part › rejects an empty, blank or too long name (InvalidName)` → et 32 octets (16 « é ») accepté.
+  - `mint_part › rejects a value of zero (InvalidValue)`.
+  - `mint_part › rejects an empty, too long or non-alphanumeric CID (InvalidCid)`.
+  - `mint_part › rejects a wallet that is not registered` → `AccountNotInitialized`.
+  - `mint_part › rejects the profile of another user` → `ConstraintSeeds` : impossible de contourner la limite avec le profil d'un autre.
+- **À savoir pour l'oral**
+  - *Comment prouvez-vous que la limite de 4 ne peut pas être contournée ?* Trois tests : le 5e mint échoue, un wallet non enregistré ne peut pas minter, et passer le profil d'un autre utilisateur échoue sur les seeds.
+  - *Pourquoi tester 32 octets avec des « é » ?* La limite porte sur les octets UTF-8, pas sur les caractères ; « é » fait 2 octets, donc 16 « é » = 32 octets, la limite exacte.
+  - *Comment les tests obtiennent-ils des SOL ?* Par `requestAirdrop` sur le validateur local, qui crée des SOL de test gratuitement.
+- **Points ouverts / dette technique**
+  - Le test `initialize rejects max_parts = 0` est ignoré (`skip`) si la configuration existe déjà (par exemple avec `--skip-local-validator`) ; `InvalidConfig` reste couvert par `update_config`.
+  - Les tests de la partie B qui feront des actions rapprochées devront baisser le cooldown via `update_config` ou utiliser bankrun.
