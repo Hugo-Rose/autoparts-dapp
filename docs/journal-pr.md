@@ -141,3 +141,26 @@
 - **Points ouverts / dette technique**
   - N'importe qui peut appeler `initialize` le premier après un déploiement (et devenir admin). Acceptable en localnet/devnet ; en production il faudrait restreindre à l'autorité de mise à jour du programme.
   - Baisser `max_parts` sous le nombre de pièces déjà possédées ne retire rien : l'utilisateur garde ses pièces mais ne peut plus en recevoir.
+
+## A7 – mint_part (catégorie, valeur, CID IPFS, createdAt, limite de 4) · PR #7 (https://github.com/Hugo-Rose/autoparts-dapp/pull/7)
+
+- **Ce qui a été fait**
+  - `instructions/mint_part.rs` : `mint_part(name, part_type, value, ipfs_cid)` crée le PDA `Part` `["part", config.part_count (u64 LE)]`, payé et possédé par le signataire.
+  - Remplissage : `created_at` et `last_action_at` = `Clock::get()`, `last_transfer_at = 0`, `locked_until = 0`, `previous_owners` vide, `id = config.part_count`.
+  - Limite : `config.can_own_one_more(profile.part_count)` sinon `MaxPartsReached` ; puis incrément de `Config.part_count` et `UserProfile.part_count`.
+  - `Part::validate_metadata` et trois codes ajoutés à la fin de l'enum : `InvalidName` (6003), `InvalidCid` (6004), `InvalidValue` (6005).
+- **Pourquoi ces choix**
+  - Le `UserProfile` est retrouvé par ses seeds `["user", owner]` : impossible de passer le profil de quelqu'un d'autre pour contourner la limite, et un utilisateur non enregistré est rejeté (compte inexistant).
+  - Validations explicites avant écriture plutôt que de laisser Borsh échouer : un message d'erreur clair (`InvalidName`) au lieu d'un `AccountDidNotSerialize` obscur.
+  - CID limité aux caractères alphanumériques : couvre CIDv0 (base58) et CIDv1 (base32) et refuse les URL complètes (`ipfs://…`, `https://…`) qui n'ont pas leur place on-chain.
+  - Nom « blanc » (que des espaces) refusé : la pièce doit être identifiable.
+  - Écarté : réserver la catégorie Certifiée à l'admin. Le sujet ne le demande pas, et la preuve de certification est le document IPFS (voir cas d'usage, hors périmètre).
+- **Contraintes du sujet couvertes** : 1 (catégorie choisie au mint), 3 (limite de 4 au mint), 5 (CID IPFS stocké).
+- **Tests ajoutés** : aucun dans cette PR ; la tâche A9 (PR suivante) teste le succès et chaque code d'erreur de `mint_part`. `anchor build` sans warning, `npm test` vert.
+- **À savoir pour l'oral**
+  - *Comment le client connaît-il l'adresse de la nouvelle pièce ?* Il lit `config.part_count` puis calcule le PDA `["part", part_count]` ; Anchor revérifie ces seeds on-chain.
+  - *Que se passe-t-il si deux utilisateurs mintent en même temps ?* Le second utilise un `part_count` périmé : les seeds ne correspondent plus, la transaction échoue sans effet et le client recommence avec le compteur à jour.
+  - *Pourquoi la vérification de la limite est-elle dans le handler et pas dans les contraintes ?* Les deux fonctionnent (la transaction est annulée dans tous les cas) ; dans le handler, la règle se lit en une ligne à côté des incréments qu'elle protège.
+- **Points ouverts / dette technique**
+  - Concurrence sur `part_count` : en cas de forte charge, les mints sont sérialisés ; acceptable pour le projet.
+  - Partie B : `last_action_at` est déjà initialisé au mint ; Hamza branche le cooldown dessus (B2).
