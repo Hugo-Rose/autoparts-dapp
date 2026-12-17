@@ -28,7 +28,7 @@ Traçabilité de pièces automobiles sur Solana · Projet Web3 SUPINFO
 - **Client** : le même client TypeScript `@anchor-lang/core` sert aux tests et au front ; il est typé
   à partir de l'IDL généré par `anchor build`.
 - **Stockage décentralisé** : IPFS via Pinata, pour les documents et les fiches de métadonnées.
-- **Qualité** : 37 tests Mocha sur validateur local, CI GitHub Actions (build sans warning, tests,
+- **Qualité** : 38 tests Mocha sur validateur local, CI GitHub Actions (build sans warning, tests,
   lint et build du front, cohérence de l'IDL embarqué dans le front).
 
 La chaîne est la **source de vérité** : tout ce qui conditionne une règle (propriétaire, compteurs,
@@ -139,6 +139,12 @@ programme :
 
 - `initialize(4, 300, 600)` crée la configuration ; les valeurs du sujet sont exposées dans l'IDL
   (`DEFAULT_MAX_PARTS`, `DEFAULT_COOLDOWN_SECS`, `DEFAULT_LOCK_SECS`), que le front relit.
+- `initialize` est réservé à l'**autorité de mise à jour** du programme, qui devient l'admin : sans
+  cela, n'importe qui surveillant le déploiement pourrait l'appeler le premier et prendre le rôle
+  d'admin. Le programme lit l'autorité dans son compte `ProgramData` (loader BPF upgradeable), dont
+  l'adresse est dérivée du program ID (`seeds = [program.key()]` avec `program: Program<Autoparts>`,
+  `seeds::program = bpf_loader_upgradeable`) :
+  impossible de lui substituer un autre compte. Sinon : `NotUpgradeAuthority`.
 - `update_config` permet à l'admin de les changer sans redéployer (`has_one = admin`, sinon
   `Unauthorized`) ; les paramètres invalides sont refusés (`InvalidConfig`).
 
@@ -209,12 +215,12 @@ document sur la passerelle IPFS, historique des propriétaires, fiche JSON et bo
 
 ## 7. Tests de la partie A (contrainte 6)
 
-37 tests Mocha exécutés sur `solana-test-validator` (`npm test`), en local et en CI :
+38 tests Mocha exécutés sur `solana-test-validator` (`npm test`), en local et en CI :
 
 | Fichier | Tests | Couverture |
 | --- | --- | --- |
 | `setup.test.ts` | 2 | déploiement, cohérence IDL / program ID |
-| `parts.test.ts` | 17 | `initialize`, `update_config`, `register_user`, `mint_part`, limite de 4 |
+| `parts.test.ts` | 18 | `initialize`, `update_config`, `register_user`, `mint_part`, limite de 4 |
 | `transfer.test.ts` | 9 | transfert, compteurs, historique et sa borne, refus |
 | `metadata.test.ts` | 9 | format JSON depuis la chaîne, exemples, validation, client Pinata |
 
@@ -224,6 +230,7 @@ Chaque code d'erreur de la partie A est déclenché par au moins un test :
 | --- | --- |
 | `InvalidConfig` | `initialize` avec `max_parts = 0` ou durée négative ; `update_config` avec durée négative |
 | `Unauthorized` | `update_config` signé par un autre wallet que l'admin |
+| `NotUpgradeAuthority` | `initialize` signé par un autre wallet que l'autorité de mise à jour |
 | `MaxPartsReached` | 5e mint ; transfert vers un utilisateur qui a déjà 4 pièces |
 | `InvalidName` | nom vide, blanc, de 33 octets (32 octets accepté) |
 | `InvalidCid` | CID vide, de 65 caractères, URL `ipfs://…` |
@@ -237,8 +244,6 @@ profil d'un autre utilisateur (`ConstraintSeeds`).
 
 ## 8. Limites connues de la partie A
 
-- `initialize` peut être appelé par n'importe qui juste après le déploiement (le premier devient
-  admin) ; en production, il faudrait le réserver à l'autorité de mise à jour du programme.
 - La catégorie est déclarative : la preuve est le document IPFS, il n'y a pas de vérification
   d'identité des garages.
 - L'historique on-chain est limité aux 10 derniers propriétaires (l'historique complet reste dans
