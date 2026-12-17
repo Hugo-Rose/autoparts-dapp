@@ -71,3 +71,26 @@
   - *Pourquoi le paiement n'est-il pas géré ?* Le transfert matérialise la cession ; gérer le paiement demanderait un séquestre, hors du sujet.
 - **Points ouverts / dette technique**
   - Les règles C1 à C5 sont une proposition : Hamza doit les valider avant B4 et mettre à jour le document s'il les change.
+
+## A4 – Comptes Config et UserProfile, constantes et codes d'erreur · PR #4 (https://github.com/Hugo-Rose/autoparts-dapp/pull/4)
+
+- **Ce qui a été fait**
+  - `constants.rs` : seeds `CONFIG_SEED = "config"`, `USER_SEED = "user"` ; valeurs par défaut `DEFAULT_MAX_PARTS = 4`, `DEFAULT_COOLDOWN_SECS = 300`, `DEFAULT_LOCK_SECS = 600`, exposées dans l'IDL avec `#[constant]` (le front et les tests les lisent sans les recopier).
+  - `errors.rs` : `InvalidConfig` (6000), `Unauthorized` (6001), `MaxPartsReached` (6002) ; commentaire « ajouter à la fin uniquement » pour Hamza.
+  - `state/config.rs` : compte `Config` (`admin`, `max_parts`, `cooldown_secs`, `lock_secs`, `part_count`, `bump`), `validate_params` et `can_own_one_more`.
+  - `state/user_profile.rs` : compte `UserProfile` (`owner`, `part_count`, `registered_at`, `bump`).
+- **Pourquoi ces choix**
+  - `Config` est un PDA unique (`["config"]`) : une seule configuration globale, retrouvable par tous sans connaître d'adresse. Les paramètres y sont stockés plutôt qu'en constantes compilées : on peut les changer sans redéployer (consigne « paramétrables »).
+  - `part_count` dans `Config` sert d'identifiant incrémental pour les PDA des pièces (A5/A7) : adresses déterministes, pas de keypair à générer côté client.
+  - `UserProfile.part_count` : la limite de 4 est vérifiée en O(1). Écarté : compter les comptes `Part` du propriétaire, impossible dans un programme (pas de requête sur l'état global) et non fiable côté client.
+  - `bump` stocké dans chaque PDA : on revérifie l'adresse sans recalculer `find_program_address` (moins de calcul).
+  - `#[derive(InitSpace)]` calcule la taille des comptes à partir des types, au lieu d'une taille codée à la main.
+  - Durées en `i64` : même type que `Clock::unix_timestamp`, pas de conversion lors des comparaisons.
+- **Contraintes du sujet couvertes** : 3 (compteur de pièces par utilisateur, `max_parts`), 4 (`cooldown_secs`, `lock_secs` stockés).
+- **Tests ajoutés** : aucun dans cette PR, ces comptes ne sont encore utilisés par aucune instruction ; ils sont testés via `initialize` / `register_user` / `mint_part` (A9). `anchor build` sans warning, `npm test` vert.
+- **À savoir pour l'oral**
+  - *Qu'est-ce qu'un PDA ?* Une adresse dérivée des seeds et du program ID, sans clé privée : seul le programme peut signer pour elle, et n'importe qui peut la recalculer.
+  - *Pourquoi ne jamais réordonner les erreurs ?* Anchor les numérote à partir de 6000 dans l'ordre de déclaration ; réordonner changerait les codes attendus par le front et les tests.
+  - *Comment la taille du compte est-elle calculée ?* 8 octets de discriminant Anchor + `INIT_SPACE` généré par `InitSpace` (32 + 1 + 8 + 8 + 8 + 1 = 58 octets pour `Config`).
+- **Points ouverts / dette technique**
+  - `max_parts` est un `u8` : 255 pièces maximum par utilisateur, largement suffisant ici.
