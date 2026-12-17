@@ -8,6 +8,8 @@ const PROGRAM_ERRORS: Record<string, string> = {
   InvalidValue: "La valeur doit être supérieure à zéro.",
   NotPartOwner: "Seul le propriétaire actuel peut transférer cette pièce.",
   TransferToSelf: "Vous possédez déjà cette pièce.",
+  NotUpgradeAuthority:
+    "Seule l'autorité de mise à jour du programme (le wallet qui l'a déployé) peut l'initialiser.",
   AccountNotInitialized: "Compte introuvable : le destinataire doit être enregistré.",
 };
 

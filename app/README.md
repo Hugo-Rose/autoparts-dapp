@@ -8,12 +8,18 @@ React + Vite + TypeScript, wallet Phantom via `@solana/wallet-adapter`, client A
 ```bash
 # terminal 1 : validateur local avec le programme déployé
 cd .. && anchor build
-solana-test-validator --reset --bpf-program $(solana address -k target/deploy/autoparts-keypair.json) target/deploy/autoparts.so
+PHANTOM=<adresse de votre wallet Phantom>
+solana-test-validator --reset --upgradeable-program \
+  $(solana address -k target/deploy/autoparts-keypair.json) target/deploy/autoparts.so $PHANTOM
 
 # terminal 2 : le front
 npm install
 npm run dev          # http://localhost:5173
 ```
+
+Seule l'**autorité de mise à jour** du programme peut l'initialiser (`NotUpgradeAuthority` sinon) :
+le dernier argument en fait votre wallet Phantom, qui peut alors cliquer sur « Initialiser le programme ».
+Avec `--bpf-program`, le programme n'a pas d'autorité et personne ne peut l'initialiser.
 
 Dans Phantom : **Paramètres → Paramètres développeur → Mode testnet**, puis choisir le réseau
 **Solana Localnet** (`http://127.0.0.1:8899`). Le bouton « Airdrop 2 SOL » du front crédite le wallet.

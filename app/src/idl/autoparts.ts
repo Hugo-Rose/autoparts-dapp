@@ -35,6 +35,61 @@ export type Autoparts = {
           "signer": true
         },
         {
+          "name": "program",
+          "docs": [
+            "This program itself: `Program<Autoparts>` checks its address."
+          ],
+          "address": "6MHDYVpxq4ofHDtNDy77vtEnePiDfx2Qw9snT5MxAHwH"
+        },
+        {
+          "name": "programData",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "program"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
           "name": "config",
           "writable": true,
           "pda": {
@@ -482,6 +537,11 @@ export type Autoparts = {
       "code": 6007,
       "name": "transferToSelf",
       "msg": "A part cannot be transferred to its current owner"
+    },
+    {
+      "code": 6008,
+      "name": "notUpgradeAuthority",
+      "msg": "Only the program's upgrade authority can initialize the configuration"
     }
   ],
   "types": [

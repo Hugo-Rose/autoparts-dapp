@@ -433,3 +433,28 @@ Ordre suivi : A9 avant A8 (autorisé par les dépendances) pour tester `mint_par
 - **À savoir pour l'oral**
   - *Pourquoi `@anchor-lang/core` et pas `@coral-xyz/anchor` ?* C'est le nom du client TypeScript à partir d'Anchor 1.x, et il doit correspondre à la version de la CLI qui génère l'IDL.
 - **Points ouverts** : aucun.
+
+## Suivi 2 – Restreindre initialize à l'upgrade authority · PR #17 (https://github.com/Hugo-Rose/autoparts-dapp/pull/17)
+
+- **Ce qui a été fait**
+  - `instructions/initialize.rs` : deux comptes ajoutés, `program: Program<Autoparts>` et `program_data: Account<ProgramData>` (seeds `[program.key()]`, `seeds::program = bpf_loader_upgradeable`), avec la contrainte `upgrade_authority_address == Some(admin)`.
+  - `errors.rs` : `NotUpgradeAuthority` (6008), ajoutée en fin d'enum.
+  - `Anchor.toml` : `[test] upgradeable = true`.
+  - Front : IDL resynchronisée, message en français dans `lib/errors.ts`, commande du validateur local dans `app/README.md` (`--upgradeable-program … <adresse Phantom>`).
+  - Rapport technique : sections 5, 7 et 8 mises à jour.
+- **Pourquoi ces choix**
+  - L'autorité de mise à jour est la seule identité liée au déploiement que le programme peut vérifier lui-même. L'adresse de `ProgramData` est dérivée du program ID : un attaquant ne peut pas passer un faux compte, et `Account<ProgramData>` vérifie en plus que son propriétaire est le loader.
+  - Alternative écartée : coder l'adresse de l'admin en dur (`const ADMIN: Pubkey`). Il faudrait la même clé chez les deux membres, en CI et en démo, et recompiler pour en changer.
+  - Seed dérivée du compte `program` plutôt que de `crate::ID`. **Problème rencontré** : avec `crate::ID`, l'IDL contient les 32 octets du program ID, que la CI (keypair générée puis `anchor keys sync`) ne peut pas reproduire, et le contrôle de dérive d'IDL, qui ne retire que les lignes `"address"`, aurait échoué. Avec `program.key()`, l'IDL ne contient qu'une référence au compte.
+  - **Problème rencontré** : le premier essai refusait aussi l'admin. `anchor test --validator legacy` charge le programme avec `--bpf-program`, sans autorité de mise à jour. `upgradeable = true` le fait charger avec `--upgradeable-program … <wallet>`, comme un vrai `solana program deploy`.
+- **Contraintes du sujet couvertes** : 3 (paramètres dans `Config` : seul l'admin légitime peut les fixer) et 6 (test d'erreur du nouveau code).
+- **Tests ajoutés**
+  - `initialize rejects a wallet that is not the upgrade authority (NotUpgradeAuthority)` : un wallet tiers financé par airdrop appelle `initialize` et reçoit `NotUpgradeAuthority`, et la config n'est pas créée (le test suivant crée la config avec l'admin et réussit).
+  - Les tests existants (`initialize` par l'admin, `InvalidConfig`, double `initialize`) vérifient le cas autorisé. Résultat : 38 passing.
+- **À savoir pour l'oral**
+  - *Qu'est-ce que le compte ProgramData ?* Avec le loader upgradeable, le programme est séparé en deux comptes : le compte « programme », qui pointe vers le compte `ProgramData` (PDA `[program_id]` du loader). Ce dernier contient le bytecode et l'autorité de mise à jour.
+  - *Et si l'autorité est révoquée (programme immuable) ?* `upgrade_authority_address` vaut `None` et plus personne ne peut appeler `initialize`. Il faut donc initialiser avant de rendre le programme immuable.
+  - *Pourquoi ne pas vérifier simplement `admin == déployeur` côté client ?* Un contrôle côté client se contourne en appelant le programme directement : seul un contrôle on-chain protège.
+- **Points ouverts / dette technique**
+  - Démo locale : il faut lancer le validateur avec `--upgradeable-program` et l'adresse Phantom (documenté). Avec l'ancienne commande `--bpf-program`, personne ne peut plus initialiser.
+  - Le transfert de l'autorité de mise à jour ne change pas l'admin déjà enregistré (`Config.admin`), ce qui est voulu.
