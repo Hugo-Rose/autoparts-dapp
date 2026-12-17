@@ -24,4 +24,6 @@ pub enum ErrorCode {
     NotPartOwner,
     #[msg("A part cannot be transferred to its current owner")]
     TransferToSelf,
+    #[msg("Only the program's upgrade authority can initialize the configuration")]
+    NotUpgradeAuthority,
 }
