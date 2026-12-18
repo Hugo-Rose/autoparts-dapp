@@ -3,6 +3,7 @@
 pub mod initialize;
 pub mod mint_part;
 pub mod register_user;
+pub mod timing;
 pub mod transfer_part;
 pub mod update_config;
 
