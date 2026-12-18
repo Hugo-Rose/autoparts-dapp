@@ -1,5 +1,6 @@
 //! Instruction handlers, one file per instruction under `instructions/`.
 
+pub mod accept_offer;
 pub mod cancel_offer;
 pub mod create_offer;
 pub mod initialize;
@@ -9,6 +10,7 @@ pub mod timing;
 pub mod transfer_part;
 pub mod update_config;
 
+pub use accept_offer::*;
 pub use cancel_offer::*;
 pub use create_offer::*;
 pub use initialize::*;

@@ -73,4 +73,9 @@ pub mod autoparts {
     pub fn cancel_offer(ctx: Context<CancelOffer>) -> Result<()> {
         instructions::cancel_offer::handle_cancel_offer(ctx)
     }
+
+    /// Accepts a trade offer: atomic swap of two parts with category rules (C1–C5).
+    pub fn accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
+        instructions::accept_offer::handle_accept_offer(ctx)
+    }
 }
