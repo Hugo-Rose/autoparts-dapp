@@ -255,7 +255,164 @@ profil d'un autre utilisateur (`ConstraintSeeds`).
 
 ---
 
-## Partie B – échanges et règles temporelles (Hamza, tâche B8)
+## Partie B – échanges et règles temporelles (Hamza)
 
-*Sections à rédiger : modèle `TradeOffer`, `create_offer` / `cancel_offer` / `accept_offer`,
-règles de conversion C1 à C5, cooldown et lock, tests avec bankrun.*
+## 9. Modèle `TradeOffer`
+
+Le marché d'échange repose sur un compte supplémentaire :
+
+| Compte | Seeds | Champs | Taille |
+| --- | --- | --- | --- |
+| `TradeOffer` | `["offer", maker, maker_part]` | `maker`, `maker_part`, `taker_part`, `taker`, `created_at`, `bump` | 146 o |
+
+Une seule offre active par couple (maker, maker_part) : le maker doit annuler une offre existante avant
+d'en créer une nouvelle pour la même pièce. L'offre est ciblée (elle désigne explicitement le taker et sa
+pièce) pour éviter les swaps involontaires.
+
+## 10. Cooldown et lock (contraintes R7, R8)
+
+### Mécanisme
+
+Deux gardes temporelles empêchent le trading trop rapide :
+
+| Règle | Champ vérifié | Condition | Erreur |
+| --- | --- | --- | --- |
+| **Cooldown** (R7) | `Part.last_action_at` | `now >= last_action_at + Config.cooldown_secs` | `CooldownActive` |
+| **Lock** (R8) | `Part.locked_until` | `now >= locked_until` | `PartLocked` |
+
+Les deux vérifications sont factorisées dans `timing::require_tradeable(part, config, now)`, appelé par
+`transfer_part`, `create_offer` et `accept_offer`. Après un transfert ou un échange, `timing::apply_lock`
+fixe `locked_until = now + lock_secs` et met à jour `last_action_at`.
+
+### Paramètres
+
+Les durées sont dans `Config` (300 s et 600 s par défaut) et modifiables par l'admin sans redéployer.
+Les tests utilisent `update_config` pour poser des durées courtes (2 s) au lieu d'attendre 5 ou 10 minutes
+réelles. Les tests existants de `transfer_part` désactivent temporairement cooldown et lock (`update_config(4, 0, 0)`)
+pour ne pas être impactés par la partie B.
+
+### Affichage front
+
+La page d'une pièce affiche un indicateur en temps réel : « Verrouillée (Xm Ys) », « Cooldown (Xm Ys) »
+ou « Disponible ». Le composant `TimingStatus` calcule le temps restant depuis `lockedUntil` et
+`lastActionAt` côté client.
+
+## 11. Instructions d'échange
+
+### `create_offer`
+
+1. Vérifie que le maker possède `maker_part` (`has_one = owner`).
+2. Vérifie que les deux pièces sont différentes (`SamePartTrade`).
+3. Vérifie cooldown et lock sur les deux pièces (`require_tradeable`).
+4. Crée le PDA `TradeOffer` avec le taker déduit du propriétaire actuel de `taker_part`.
+
+### `cancel_offer`
+
+Seul le maker peut annuler (`NotOfferMaker`). Le compte est fermé (`close = maker`), le rent revient
+au maker.
+
+### `accept_offer`
+
+L'instruction la plus complexe du programme :
+
+1. **Vérifications temporelles** : les deux pièces doivent être hors cooldown et hors lock (C5).
+2. **Vérifications de propriété** : le maker possède toujours `maker_part`, le taker (signataire)
+   possède toujours `taker_part`.
+3. **Règles de conversion** (C1 à C4) :
+   - C1 : même catégorie → échange libre, pas de condition de valeur.
+   - C2 : catégories voisines (écart d'un niveau) → la pièce de niveau inférieur doit avoir une
+     valeur ≥ celle de niveau supérieur (`InsufficientValue`).
+   - C3 : Occasion ↔ Certifiée (écart de deux niveaux) → interdit (`CategoryGapTooLarge`).
+   - C4 : les catégories ne changent jamais, seuls les propriétaires sont échangés.
+4. **Vérification R2** : les compteurs de pièces ne changent pas (échange 1-pour-1), mais la limite
+   est vérifiée par sécurité.
+5. **Swap atomique** : `record_transfer` est appelé sur chaque pièce, puis `apply_lock` verrouille
+   les deux pièces chez leur nouveau propriétaire.
+6. L'offre est fermée (`close = maker`).
+
+Le calcul de l'écart de niveau utilise `PartType::level()` (1 à 3) et une différence absolue.
+L'atomicité est garantie par Solana : si une vérification échoue, toute la transaction est annulée.
+
+## 12. Front-end du marché (B7)
+
+### Écran « Marché » (`MarketPage`)
+
+Trois sections :
+
+1. **Proposer un échange** : formulaire avec sélection de sa pièce (dropdown) et saisie de l'adresse
+   de la pièce souhaitée. Appelle `create_offer`.
+2. **Offres reçues** : liste des offres où le wallet connecté est le taker. Chaque offre affiche les
+   adresses abrégées des pièces et un bouton « Accepter » qui appelle `accept_offer`.
+3. **Mes offres en cours** : offres créées par le wallet, avec un bouton « Annuler » (`cancel_offer`).
+
+### Hooks
+
+- `useMyOffers()` : filtre les offres par maker.
+- `useIncomingOffers()` : filtre par taker.
+- `useAllOffers()` : toutes les offres (pour une future page publique).
+
+Les offres sont chargées via `program.account.tradeOffer.all()` puis filtrées côté client. Sur un
+réseau avec beaucoup d'offres, un filtre `memcmp` sur le champ `maker` ou `taker` serait plus efficace.
+
+### Navigation
+
+Un lien « Marché » est ajouté à la barre de navigation (`Layout.tsx`). La route `#/market` est gérée
+par le routeur hash existant.
+
+## 13. Tests de la partie B (contrainte 6)
+
+### Tests cooldown et lock (`timing.test.ts`, B5)
+
+6 tests avec des durées courtes (2 secondes) :
+
+| Test | Résultat attendu |
+| --- | --- |
+| Transfert immédiat après mint | `CooldownActive` |
+| Transfert après expiration du cooldown | Succès |
+| Re-transfert immédiat après acquisition | `PartLocked` |
+| Re-transfert après expiration du lock | Succès |
+| Vérification de `locked_until` | Valeur cohérente avec `now + lock_secs` |
+| Cooldown=0 et lock=0 | Transferts chaînés immédiats |
+
+### Tests offres et conversion (`trade.test.ts`, B6)
+
+13 tests :
+
+| Test | Règle | Résultat attendu |
+| --- | --- | --- |
+| Création d'offre avec données correctes | — | Compte créé |
+| Offre pour une pièce non possédée | — | `NotPartOwner` |
+| Offre d'une pièce avec elle-même | — | `SamePartTrade` |
+| Annulation par le maker | — | Compte fermé |
+| Annulation par un tiers | — | `NotOfferMaker` |
+| Échange même catégorie (C1) | C1 | Swap réussi |
+| Historique des propriétaires après échange | R5 | Anciens propriétaires enregistrés |
+| Catégories voisines, valeur OK (C2) | C2 | Swap réussi |
+| Catégories voisines, valeur insuffisante (C2) | C2 | `InsufficientValue` |
+| Occasion ↔ Certifiée (C3) | C3 | `CategoryGapTooLarge` |
+| Catégories inchangées après échange (C4) | C4 | `partType` identique |
+| Compteurs inchangés (R2) | R2 | `partCount` stable |
+| Fermeture de l'offre après acceptation | — | Compte nul |
+
+### Couverture des erreurs de la partie B
+
+| Code | Test(s) |
+| --- | --- |
+| `CooldownActive` | Transfert immédiat après mint |
+| `PartLocked` | Re-transfert après acquisition |
+| `CategoryGapTooLarge` | Occasion ↔ Certifiée |
+| `InsufficientValue` | Reconditionnée (300) ↔ Certifiée (450) |
+| `NotOfferMaker` | Annulation par un tiers |
+| `NotTakerPartOwner` | Implicitement par contrainte Anchor |
+| `SamePartTrade` | Offre d'une pièce avec elle-même |
+
+## 14. Limites connues de la partie B
+
+- Le front ne rafraîchit pas automatiquement le compteur de timing : le composant `TimingStatus`
+  calcule le temps restant au chargement de la page, mais ne se met pas à jour en temps réel
+  (il faudrait un `setInterval`).
+- Les offres sont chargées en totalité puis filtrées côté client : sur un réseau avec beaucoup
+  d'offres, un filtre `memcmp` RPC serait plus performant.
+- Il n'y a pas de notification lorsqu'une offre est reçue : le taker doit consulter la page Marché.
+- Les offres n'expirent pas automatiquement : le maker doit les annuler manuellement si elles ne
+  sont plus pertinentes.
