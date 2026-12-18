@@ -303,13 +303,13 @@ export type Autoparts = {
                 "account": "part"
               }
             ]
-          },
-          "relations": [
-            "owner"
-          ]
+          }
         },
         {
-          "name": "owner"
+          "name": "owner",
+          "relations": [
+            "makerPart"
+          ]
         },
         {
           "name": "takerPart",
