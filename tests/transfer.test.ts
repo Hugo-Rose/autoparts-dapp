@@ -10,6 +10,7 @@ import {
   newUser,
   program,
   transferPart,
+  updateConfig,
   userPda,
 } from "./helpers";
 
@@ -17,7 +18,16 @@ import {
 const MAX_PREVIOUS_OWNERS = 10;
 
 describe("transfer_part", () => {
-  before(ensureConfig);
+  before(async () => {
+    await ensureConfig();
+    // Disable cooldown/lock so transfer tests run without time constraints.
+    await updateConfig(DEFAULTS.maxParts, 0, 0);
+  });
+
+  after(async () => {
+    // Restore default parameters for subsequent test files.
+    await updateConfig(DEFAULTS.maxParts, DEFAULTS.cooldownSecs, DEFAULTS.lockSecs);
+  });
 
   it("moves the part, records the previous owner and lastTransferAt", async () => {
     const alice = await newRegisteredUser();

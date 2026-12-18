@@ -1,0 +1,126 @@
+import { expect } from "chai";
+import {
+  chainTime,
+  DEFAULTS,
+  ensureConfig,
+  expectAnchorError,
+  mintPart,
+  newRegisteredUser,
+  program,
+  transferPart,
+  updateConfig,
+} from "./helpers";
+
+/** Short cooldown/lock for tests: 2 seconds each. */
+const SHORT_COOLDOWN = 2;
+const SHORT_LOCK = 2;
+
+/** Wait `ms` milliseconds. */
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("timing: cooldown and lock (B2)", () => {
+  before(async () => {
+    await ensureConfig();
+    await updateConfig(DEFAULTS.maxParts, SHORT_COOLDOWN, SHORT_LOCK);
+  });
+
+  after(async () => {
+    await updateConfig(DEFAULTS.maxParts, DEFAULTS.cooldownSecs, DEFAULTS.lockSecs);
+  });
+
+  it("rejects a transfer during cooldown (CooldownActive)", async () => {
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const { part } = await mintPart(alice);
+
+    // Part was just minted: last_action_at = now, cooldown blocks immediate transfer.
+    await expectAnchorError(
+      transferPart(alice, part, bob.publicKey),
+      "CooldownActive"
+    );
+  });
+
+  it("allows transfer after cooldown expires", async () => {
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const { part } = await mintPart(alice);
+
+    // Wait for cooldown to expire.
+    await sleep((SHORT_COOLDOWN + 1) * 1000);
+
+    await transferPart(alice, part, bob.publicKey);
+    const data = await program.account.part.fetch(part);
+    expect(data.owner.toBase58()).to.equal(bob.publicKey.toBase58());
+  });
+
+  it("applies lock after transfer, blocking immediate re-transfer (PartLocked)", async () => {
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const carol = await newRegisteredUser();
+    const { part } = await mintPart(alice);
+
+    await sleep((SHORT_COOLDOWN + 1) * 1000);
+    await transferPart(alice, part, bob.publicKey);
+
+    // Part is now locked at Bob. Even though cooldown might be short,
+    // locked_until is in the future.
+    await expectAnchorError(
+      transferPart(bob, part, carol.publicKey),
+      "PartLocked"
+    );
+  });
+
+  it("allows re-transfer after lock expires", async () => {
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const carol = await newRegisteredUser();
+    const { part } = await mintPart(alice);
+
+    await sleep((SHORT_COOLDOWN + 1) * 1000);
+    await transferPart(alice, part, bob.publicKey);
+
+    // Wait for lock to expire.
+    await sleep((SHORT_LOCK + 1) * 1000);
+    await transferPart(bob, part, carol.publicKey);
+
+    const data = await program.account.part.fetch(part);
+    expect(data.owner.toBase58()).to.equal(carol.publicKey.toBase58());
+  });
+
+  it("sets locked_until correctly after transfer", async () => {
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const { part } = await mintPart(alice);
+
+    await sleep((SHORT_COOLDOWN + 1) * 1000);
+
+    const before = await chainTime();
+    await transferPart(alice, part, bob.publicKey);
+    const after = await chainTime();
+
+    const data = await program.account.part.fetch(part);
+    // locked_until should be approximately now + SHORT_LOCK.
+    expect(data.lockedUntil.toNumber()).to.be.within(
+      before + SHORT_LOCK,
+      after + SHORT_LOCK
+    );
+  });
+
+  it("with cooldown=0 and lock=0, transfer is immediate", async () => {
+    await updateConfig(DEFAULTS.maxParts, 0, 0);
+
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const carol = await newRegisteredUser();
+    const { part } = await mintPart(alice);
+
+    await transferPart(alice, part, bob.publicKey);
+    await transferPart(bob, part, carol.publicKey);
+
+    const data = await program.account.part.fetch(part);
+    expect(data.owner.toBase58()).to.equal(carol.publicKey.toBase58());
+
+    // Restore short values for remaining tests.
+    await updateConfig(DEFAULTS.maxParts, SHORT_COOLDOWN, SHORT_LOCK);
+  });
+});
