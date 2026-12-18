@@ -16,7 +16,7 @@ export type Autoparts = {
     {
       "name": "acceptOffer",
       "docs": [
-        "Accepts a trade offer: atomic swap of two parts with category rules (C1\u2013C5)."
+        "Accepts a trade offer: atomic swap of two parts with category rules (C1–C5)."
       ],
       "discriminator": [
         227,

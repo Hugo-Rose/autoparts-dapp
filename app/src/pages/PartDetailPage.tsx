@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import { buildMetadata } from "../../../metadata/metadata";
@@ -98,7 +98,13 @@ export function PartDetailPage({ address }: { address: string }) {
 }
 
 function TimingStatus({ lockedUntil, lastActionAt }: { lockedUntil: number; lastActionAt: number }) {
-  const now = Math.floor(Date.now() / 1000);
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   const lockRemaining = Math.max(0, lockedUntil - now);
   const cooldownEnd = lastActionAt + 300; // DEFAULT_COOLDOWN_SECS
   const cooldownRemaining = Math.max(0, cooldownEnd - now);
