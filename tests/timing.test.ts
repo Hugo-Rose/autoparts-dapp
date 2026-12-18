@@ -54,20 +54,24 @@ describe("timing: cooldown and lock (B2)", () => {
   });
 
   it("applies lock after transfer, blocking immediate re-transfer (PartLocked)", async () => {
+    // Disable cooldown so the lock check is the one that fires.
+    await updateConfig(DEFAULTS.maxParts, 0, SHORT_LOCK);
+
     const alice = await newRegisteredUser();
     const bob = await newRegisteredUser();
     const carol = await newRegisteredUser();
     const { part } = await mintPart(alice);
 
-    await sleep((SHORT_COOLDOWN + 1) * 1000);
     await transferPart(alice, part, bob.publicKey);
 
-    // Part is now locked at Bob. Even though cooldown might be short,
-    // locked_until is in the future.
+    // Part is now locked at Bob; cooldown=0 so only lock fires.
     await expectAnchorError(
       transferPart(bob, part, carol.publicKey),
       "PartLocked"
     );
+
+    // Restore short cooldown for remaining tests.
+    await updateConfig(DEFAULTS.maxParts, SHORT_COOLDOWN, SHORT_LOCK);
   });
 
   it("allows re-transfer after lock expires", async () => {
