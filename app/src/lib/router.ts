@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 export type Route =
   | { name: "parts" }
   | { name: "new" }
-  | { name: "part"; address: string };
+  | { name: "part"; address: string }
+  | { name: "market" };
 
 export function parseHash(hash: string): Route {
   const [, page, arg] = hash.replace(/^#/, "").split("/");
   if (page === "new") return { name: "new" };
   if (page === "part" && arg) return { name: "part", address: arg };
+  if (page === "market") return { name: "market" };
   return { name: "parts" };
 }
 
@@ -19,6 +21,8 @@ export function href(route: Route): string {
       return "#/new";
     case "part":
       return `#/part/${route.address}`;
+    case "market":
+      return "#/market";
     default:
       return "#/";
   }

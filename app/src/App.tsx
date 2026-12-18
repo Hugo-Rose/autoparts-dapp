@@ -1,5 +1,6 @@
 import { Layout } from "./components/Layout";
 import { useRoute } from "./lib/router";
+import { MarketPage } from "./pages/MarketPage";
 import { MyPartsPage } from "./pages/MyPartsPage";
 import { NewPartPage } from "./pages/NewPartPage";
 import { PartDetailPage } from "./pages/PartDetailPage";
@@ -13,6 +14,8 @@ export default function App() {
         <NewPartPage />
       ) : route.name === "part" ? (
         <PartDetailPage key={route.address} address={route.address} />
+      ) : route.name === "market" ? (
+        <MarketPage />
       ) : (
         <MyPartsPage />
       )}

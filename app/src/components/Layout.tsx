@@ -8,6 +8,7 @@ import { PROGRAM_ID } from "../solana/program";
 const NAV: { label: string; route: Route }[] = [
   { label: "Mes pièces", route: { name: "parts" } },
   { label: "Nouvelle pièce", route: { name: "new" } },
+  { label: "Marché", route: { name: "market" } },
 ];
 
 export function Layout({ route, children }: { route: Route; children: ReactNode }) {
