@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
-import { PartTypeBadge } from "../components/PartTypeBadge";
 import { TxStatus } from "../components/TxStatus";
 import { shortKey, formatDate, formatEuros } from "../lib/format";
 import { href } from "../lib/router";
 import { useTransaction } from "../lib/useTransaction";
-import { useConfig } from "../solana/accounts";
 import { useIncomingOffers, useMyOffers } from "../solana/offers";
 import { useMyParts } from "../solana/parts";
 import { configPda, offerPda, useProgram, userPda } from "../solana/program";
