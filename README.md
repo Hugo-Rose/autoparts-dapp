@@ -92,11 +92,30 @@ programs/autoparts/src/
 ├── lib.rs            # point d'entrée, declare_id!, liste des instructions
 ├── constants.rs      # seeds et paramètres par défaut
 ├── errors.rs         # codes d'erreur
-├── state.rs          # comptes : state/config.rs, user_profile.rs, part.rs, offer.rs
-└── instructions.rs   # handlers : instructions/*.rs
-tests/                # tests Mocha/TypeScript (*.test.ts)
+├── state/
+│   ├── config.rs     # Config (admin, limites, durées)
+│   ├── user_profile.rs # UserProfile (compteur de pièces)
+│   ├── part.rs       # Part (métadonnées, historique, timing)
+│   └── offer.rs      # TradeOffer (offre d'échange ciblée)
+└── instructions/
+    ├── initialize.rs     # crée la Config (partie A)
+    ├── register_user.rs  # crée le UserProfile (partie A)
+    ├── update_config.rs  # modifie les paramètres (partie A)
+    ├── mint_part.rs      # crée une pièce (partie A)
+    ├── transfer_part.rs  # transfère une pièce (partie A, timing B)
+    ├── timing.rs         # helpers cooldown/lock (partie B)
+    ├── create_offer.rs   # crée une offre d'échange (partie B)
+    ├── cancel_offer.rs   # annule une offre (partie B)
+    └── accept_offer.rs   # accepte une offre, swap atomique (partie B)
+tests/                # 57 tests Mocha/TypeScript (*.test.ts)
 metadata/             # format JSON des métadonnées et script d'upload IPFS (Pinata)
 app/                  # front React + Vite (voir app/README.md)
+docs/
+├── plan.md           # plan de répartition Git
+├── cas-usage.md      # cas d'usage et règles métier
+├── rapport-technique.md # rapport technique (parties A et B)
+├── couverture.md     # matrice de couverture des tests
+└── journal-pr.md     # journal des pull requests
 ```
 
 ### Front
@@ -106,3 +125,11 @@ cd app && npm install && npm run dev   # http://localhost:5173, validateur local
 ```
 
 Détails (Phantom sur localnet, variables `VITE_*`, synchronisation de l'IDL) : [`app/README.md`](app/README.md).
+
+## Documentation
+
+- [Plan de répartition](docs/plan.md) — tâches, branches, responsabilités
+- [Cas d'usage](docs/cas-usage.md) — acteurs, règles métier, scénarios, règles de conversion
+- [Rapport technique](docs/rapport-technique.md) — architecture, modèle de données, instructions, tests
+- [Matrice de couverture](docs/couverture.md) — 57 tests, tous les codes d'erreur couverts
+- [Journal des PR](docs/journal-pr.md) — historique des pull requests
