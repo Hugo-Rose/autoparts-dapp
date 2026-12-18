@@ -148,6 +148,82 @@ export async function transferPart(
     .rpc();
 }
 
+// ---------- Offer helpers ----------
+
+export function offerPda(maker: PublicKey, makerPart: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("offer"), maker.toBuffer(), makerPart.toBuffer()],
+    program.programId
+  )[0];
+}
+
+export async function updateConfig(
+  maxParts: number,
+  cooldownSecs: number,
+  lockSecs: number
+): Promise<string> {
+  return program.methods
+    .updateConfig(maxParts, new BN(cooldownSecs), new BN(lockSecs))
+    .accountsPartial({ admin: admin.publicKey, config: configPda() })
+    .rpc();
+}
+
+export async function createOffer(
+  maker: Keypair,
+  makerPartAddr: PublicKey,
+  takerPartAddr: PublicKey
+): Promise<PublicKey> {
+  const offer = offerPda(maker.publicKey, makerPartAddr);
+  await program.methods
+    .createOffer()
+    .accountsPartial({
+      maker: maker.publicKey,
+      config: configPda(),
+      makerProfile: userPda(maker.publicKey),
+      makerPart: makerPartAddr,
+      owner: maker.publicKey,
+      takerPart: takerPartAddr,
+      offer,
+    })
+    .signers([maker])
+    .rpc();
+  return offer;
+}
+
+export async function cancelOffer(
+  maker: Keypair,
+  offerAddr: PublicKey
+): Promise<string> {
+  return program.methods
+    .cancelOffer()
+    .accountsPartial({ maker: maker.publicKey, offer: offerAddr })
+    .signers([maker])
+    .rpc();
+}
+
+export async function acceptOffer(
+  taker: Keypair,
+  offerAddr: PublicKey,
+  makerPartAddr: PublicKey,
+  takerPartAddr: PublicKey,
+  makerPubkey: PublicKey
+): Promise<string> {
+  return program.methods
+    .acceptOffer()
+    .accountsPartial({
+      taker: taker.publicKey,
+      config: configPda(),
+      maker: makerPubkey,
+      makerProfile: userPda(makerPubkey),
+      takerProfile: userPda(taker.publicKey),
+      makerPart: makerPartAddr,
+      takerPart: takerPartAddr,
+      offer: offerAddr,
+    })
+    .signers([taker])
+    .rpc();
+}
+
 // ---------- Assertions ----------
 
 /** Expects the promise to fail with the given Anchor error code name (e.g. "MaxPartsReached"). */
