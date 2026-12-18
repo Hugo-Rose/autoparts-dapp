@@ -11,6 +11,13 @@ const PROGRAM_ERRORS: Record<string, string> = {
   NotUpgradeAuthority:
     "Seule l'autorité de mise à jour du programme (le wallet qui l'a déployé) peut l'initialiser.",
   AccountNotInitialized: "Compte introuvable : le destinataire doit être enregistré.",
+  CooldownActive: "Cette pièce est encore en période de cooldown.",
+  PartLocked: "Cette pièce est verrouillée et ne peut pas encore être échangée.",
+  CategoryGapTooLarge: "Échange interdit entre Occasion et Certifiée (écart de 2 niveaux).",
+  InsufficientValue: "La pièce de niveau inférieur doit avoir une valeur >= celle de niveau supérieur.",
+  NotOfferMaker: "Seul le créateur de l'offre peut l'annuler.",
+  NotTakerPartOwner: "Le destinataire ne possède pas la pièce demandée.",
+  SamePartTrade: "Impossible d'échanger une pièce avec elle-même.",
 };
 
 /** Human-readable message for an error thrown by the wallet, the RPC or the program. */

@@ -18,6 +18,10 @@ pub const USER_SEED: &[u8] = b"user";
 #[constant]
 pub const PART_SEED: &[u8] = b"part";
 
+/// Seed of a `TradeOffer` PDA: `["offer", maker, maker_part]`.
+#[constant]
+pub const OFFER_SEED: &[u8] = b"offer";
+
 /// Maximum length of a part name, in bytes.
 pub const MAX_NAME_LEN: usize = 32;
 

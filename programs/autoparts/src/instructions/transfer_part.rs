@@ -3,6 +3,7 @@ use anchor_lang::prelude::*;
 use crate::{
     constants::{CONFIG_SEED, PART_SEED, USER_SEED},
     errors::ErrorCode,
+    instructions::timing,
     state::{Config, Part, UserProfile},
 };
 
@@ -53,8 +54,15 @@ pub fn handle_transfer_part(ctx: Context<TransferPart>) -> Result<()> {
 
     let now = Clock::get()?.unix_timestamp;
     let part = &mut ctx.accounts.part;
+
+    // Part B: enforce cooldown and lock before transfer.
+    timing::require_tradeable(part, config, now)?;
+
     let from = part.owner;
     part.record_transfer(to_profile.owner, now);
+
+    // Part B: lock the part at its new owner.
+    timing::apply_lock(part, config, now);
 
     ctx.accounts.from_profile.part_count -= 1;
     to_profile.part_count += 1;

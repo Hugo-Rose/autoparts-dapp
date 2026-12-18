@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import { buildMetadata } from "../../../metadata/metadata";
@@ -59,6 +59,8 @@ export function PartDetailPage({ address }: { address: string }) {
           <dd>{formatDate(data.createdAt.toNumber())}</dd>
           <dt>Dernier transfert</dt>
           <dd>{data.lastTransferAt.toNumber() ? formatDate(data.lastTransferAt.toNumber()) : "jamais"}</dd>
+          <dt>Statut</dt>
+          <dd><TimingStatus lockedUntil={data.lockedUntil.toNumber()} lastActionAt={data.lastActionAt.toNumber()} /></dd>
           <dt>Adresse du compte</dt>
           <dd>
             <a href={explorerUrl("address", address)} target="_blank" rel="noreferrer">
@@ -93,6 +95,31 @@ export function PartDetailPage({ address }: { address: string }) {
       <MetadataCard metadata={metadata} name={`part-${address}.json`} />
     </>
   );
+}
+
+function TimingStatus({ lockedUntil, lastActionAt }: { lockedUntil: number; lastActionAt: number }) {
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const lockRemaining = Math.max(0, lockedUntil - now);
+  const cooldownEnd = lastActionAt + 300; // DEFAULT_COOLDOWN_SECS
+  const cooldownRemaining = Math.max(0, cooldownEnd - now);
+
+  if (lockRemaining > 0) {
+    const min = Math.floor(lockRemaining / 60);
+    const sec = lockRemaining % 60;
+    return <span className="tag tag--warn">Verrouillée ({min}m{sec.toString().padStart(2, "0")}s)</span>;
+  }
+  if (cooldownRemaining > 0) {
+    const min = Math.floor(cooldownRemaining / 60);
+    const sec = cooldownRemaining % 60;
+    return <span className="tag tag--warn">Cooldown ({min}m{sec.toString().padStart(2, "0")}s)</span>;
+  }
+  return <span className="tag tag--ok">Disponible</span>;
 }
 
 function TransferForm({ partAddress, onDone }: { partAddress: string; onDone: () => void }) {

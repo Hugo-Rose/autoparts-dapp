@@ -63,4 +63,19 @@ pub mod autoparts {
     pub fn transfer_part(ctx: Context<TransferPart>) -> Result<()> {
         instructions::transfer_part::handle_transfer_part(ctx)
     }
+
+    /// Creates a trade offer: the maker proposes one of their parts for another user's part.
+    pub fn create_offer(ctx: Context<CreateOffer>) -> Result<()> {
+        instructions::create_offer::handle_create_offer(ctx)
+    }
+
+    /// Cancels an existing trade offer (maker only). Rent is returned.
+    pub fn cancel_offer(ctx: Context<CancelOffer>) -> Result<()> {
+        instructions::cancel_offer::handle_cancel_offer(ctx)
+    }
+
+    /// Accepts a trade offer: atomic swap of two parts with category rules (C1–C5).
+    pub fn accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
+        instructions::accept_offer::handle_accept_offer(ctx)
+    }
 }

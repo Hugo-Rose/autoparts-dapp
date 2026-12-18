@@ -14,6 +14,358 @@ export type Autoparts = {
   },
   "instructions": [
     {
+      "name": "acceptOffer",
+      "docs": [
+        "Accepts a trade offer: atomic swap of two parts with category rules (C1–C5)."
+      ],
+      "discriminator": [
+        227,
+        82,
+        234,
+        131,
+        1,
+        18,
+        48,
+        2
+      ],
+      "accounts": [
+        {
+          "name": "taker",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "maker",
+          "writable": true
+        },
+        {
+          "name": "makerProfile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer.maker",
+                "account": "tradeOffer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "takerProfile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "taker"
+              }
+            ]
+          }
+        },
+        {
+          "name": "makerPart",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "makerPart.id",
+                "account": "part"
+              }
+            ]
+          }
+        },
+        {
+          "name": "takerPart",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "takerPart.id",
+                "account": "part"
+              }
+            ]
+          }
+        },
+        {
+          "name": "offer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer.maker",
+                "account": "tradeOffer"
+              },
+              {
+                "kind": "account",
+                "path": "makerPart"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancelOffer",
+      "docs": [
+        "Cancels an existing trade offer (maker only). Rent is returned."
+      ],
+      "discriminator": [
+        92,
+        203,
+        223,
+        40,
+        92,
+        89,
+        53,
+        119
+      ],
+      "accounts": [
+        {
+          "name": "maker",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "offer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer.maker",
+                "account": "tradeOffer"
+              },
+              {
+                "kind": "account",
+                "path": "offer.makerPart",
+                "account": "tradeOffer"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "createOffer",
+      "docs": [
+        "Creates a trade offer: the maker proposes one of their parts for another user's part."
+      ],
+      "discriminator": [
+        237,
+        233,
+        192,
+        168,
+        248,
+        7,
+        249,
+        241
+      ],
+      "accounts": [
+        {
+          "name": "maker",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "makerProfile",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "maker"
+              }
+            ]
+          }
+        },
+        {
+          "name": "makerPart",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "makerPart.id",
+                "account": "part"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "relations": [
+            "makerPart"
+          ]
+        },
+        {
+          "name": "takerPart",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "takerPart.id",
+                "account": "part"
+              }
+            ]
+          }
+        },
+        {
+          "name": "offer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "maker"
+              },
+              {
+                "kind": "account",
+                "path": "makerPart"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "initialize",
       "docs": [
         "Creates the global `Config` (admin = signer)."
@@ -484,6 +836,19 @@ export type Autoparts = {
       ]
     },
     {
+      "name": "tradeOffer",
+      "discriminator": [
+        240,
+        30,
+        82,
+        234,
+        214,
+        166,
+        118,
+        200
+      ]
+    },
+    {
       "name": "userProfile",
       "discriminator": [
         32,
@@ -542,6 +907,41 @@ export type Autoparts = {
       "code": 6008,
       "name": "notUpgradeAuthority",
       "msg": "Only the program's upgrade authority can initialize the configuration"
+    },
+    {
+      "code": 6009,
+      "name": "cooldownActive",
+      "msg": "This part is still under cooldown"
+    },
+    {
+      "code": 6010,
+      "name": "partLocked",
+      "msg": "This part is locked and cannot be traded yet"
+    },
+    {
+      "code": 6011,
+      "name": "categoryGapTooLarge",
+      "msg": "Exchange between Occasion and Certifiee is forbidden (level gap too large)"
+    },
+    {
+      "code": 6012,
+      "name": "insufficientValue",
+      "msg": "The lower-level part must have a value >= the higher-level part"
+    },
+    {
+      "code": 6013,
+      "name": "notOfferMaker",
+      "msg": "Only the maker can cancel this offer"
+    },
+    {
+      "code": 6014,
+      "name": "notTakerPartOwner",
+      "msg": "The taker does not own the requested part"
+    },
+    {
+      "code": 6015,
+      "name": "samePartTrade",
+      "msg": "A part cannot be traded with itself"
     }
   ],
   "types": [
@@ -711,6 +1111,60 @@ export type Autoparts = {
       }
     },
     {
+      "name": "tradeOffer",
+      "docs": [
+        "A trade offer: the maker proposes `maker_part` in exchange for `taker_part`.",
+        "",
+        "PDA seeds: `[\"offer\", maker, maker_part]`.",
+        "One active offer per (maker, maker_part) pair; the maker must cancel before",
+        "creating a new offer for the same part."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "maker",
+            "docs": [
+              "The user who created the offer."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "makerPart",
+            "docs": [
+              "The part the maker is offering."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "takerPart",
+            "docs": [
+              "The part the maker wants in return."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "taker",
+            "docs": [
+              "The expected owner of the taker part (so the offer targets a specific counterparty)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "createdAt",
+            "docs": [
+              "Creation time, from `Clock::get()`."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "userProfile",
       "docs": [
         "One account per registered user. PDA, seeds `[\"user\", owner]`.",
@@ -782,6 +1236,14 @@ export type Autoparts = {
       ],
       "type": "u8",
       "value": "4"
+    },
+    {
+      "name": "offerSeed",
+      "docs": [
+        "Seed of a `TradeOffer` PDA: `[\"offer\", maker, maker_part]`."
+      ],
+      "type": "bytes",
+      "value": "[111, 102, 102, 101, 114]"
     },
     {
       "name": "partSeed",
