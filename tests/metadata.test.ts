@@ -4,6 +4,7 @@ import { expect } from "chai";
 import { buildMetadata, partTypeLabel, validateMetadata } from "../metadata/metadata";
 import { gatewayUrl, PINATA_UPLOAD_URL, uploadJson, uploadToPinata } from "../metadata/pinata";
 import {
+  DEFAULTS,
   ensureConfig,
   mintPart,
   newRegisteredUser,
@@ -11,12 +12,20 @@ import {
   program,
   SAMPLE_CID,
   transferPart,
+  updateConfig,
 } from "./helpers";
 
 const EXAMPLES = path.join(__dirname, "..", "metadata", "examples");
 
 describe("metadata: JSON format", () => {
-  before(ensureConfig);
+  before(async () => {
+    await ensureConfig();
+    await updateConfig(DEFAULTS.maxParts, 0, 0);
+  });
+
+  after(async () => {
+    await updateConfig(DEFAULTS.maxParts, DEFAULTS.cooldownSecs, DEFAULTS.lockSecs);
+  });
 
   it("builds the imposed JSON format from an on-chain part", async () => {
     const owner = await newRegisteredUser();
