@@ -26,4 +26,20 @@ pub enum ErrorCode {
     TransferToSelf,
     #[msg("Only the program's upgrade authority can initialize the configuration")]
     NotUpgradeAuthority,
+
+    // ----- Part B (Hamza) -----
+    #[msg("This part is still under cooldown")]
+    CooldownActive,
+    #[msg("This part is locked and cannot be traded yet")]
+    PartLocked,
+    #[msg("Exchange between Occasion and Certifiee is forbidden (level gap too large)")]
+    CategoryGapTooLarge,
+    #[msg("The lower-level part must have a value >= the higher-level part")]
+    InsufficientValue,
+    #[msg("Only the maker can cancel this offer")]
+    NotOfferMaker,
+    #[msg("The taker does not own the requested part")]
+    NotTakerPartOwner,
+    #[msg("A part cannot be traded with itself")]
+    SamePartTrade,
 }
