@@ -44,3 +44,10 @@ export function partPda(id: BN): PublicKey {
     PROGRAM_ID
   )[0];
 }
+
+export function offerPda(maker: PublicKey, makerPart: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [new TextEncoder().encode("offer"), maker.toBytes(), makerPart.toBytes()],
+    PROGRAM_ID
+  )[0];
+}
