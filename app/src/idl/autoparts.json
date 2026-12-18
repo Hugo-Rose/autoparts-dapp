@@ -297,13 +297,13 @@
                 "account": "Part"
               }
             ]
-          },
-          "relations": [
-            "owner"
-          ]
+          }
         },
         {
-          "name": "owner"
+          "name": "owner",
+          "relations": [
+            "maker_part"
+          ]
         },
         {
           "name": "taker_part",
