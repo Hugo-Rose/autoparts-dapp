@@ -18,6 +18,8 @@ const PROGRAM_ERRORS: Record<string, string> = {
   NotOfferMaker: "Seul le créateur de l'offre peut l'annuler.",
   NotTakerPartOwner: "Le destinataire ne possède pas la pièce demandée.",
   SamePartTrade: "Impossible d'échanger une pièce avec elle-même.",
+  TradeWithSelf: "Vous possédez déjà la pièce demandée.",
+  StaleOffer: "Offre périmée : une des pièces a changé de propriétaire depuis sa création.",
 };
 
 /** Human-readable message for an error thrown by the wallet, the RPC or the program. */

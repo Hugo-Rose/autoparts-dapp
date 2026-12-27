@@ -3,7 +3,7 @@ use anchor_lang::prelude::*;
 use crate::{
     constants::{CONFIG_SEED, OFFER_SEED, PART_SEED, USER_SEED},
     errors::ErrorCode,
-    instructions::timing,
+    instructions::{timing, trade_rules},
     state::{Config, Part, TradeOffer, UserProfile},
 };
 
@@ -54,11 +54,19 @@ pub fn handle_create_offer(ctx: Context<CreateOffer>) -> Result<()> {
         maker_part.key() != taker_part.key(),
         ErrorCode::SamePartTrade
     );
+    // Nor with another part of the same user.
+    require!(
+        taker_part.owner != ctx.accounts.maker.key(),
+        ErrorCode::TradeWithSelf
+    );
 
     // Both parts must be tradeable (cooldown + lock).
     let now = Clock::get()?.unix_timestamp;
     timing::require_tradeable(maker_part, config, now)?;
     timing::require_tradeable(taker_part, config, now)?;
+
+    // C1-C3: refuse now an offer that could never be accepted.
+    trade_rules::require_exchangeable(maker_part, taker_part)?;
 
     let offer = &mut ctx.accounts.offer;
     offer.maker = ctx.accounts.maker.key();

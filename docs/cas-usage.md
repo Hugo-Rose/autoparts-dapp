@@ -64,7 +64,11 @@ Justification :
 - Un échange 1 contre 1 ne change pas le nombre de pièces de chaque participant : R2 est respectée
   automatiquement, mais `accept_offer` la vérifie quand même par sécurité.
 
-Ces règles sont implémentées par Hamza dans `accept_offer` (tâche B4) ; toute modification doit être
+Une offre ne peut pas porter sur deux pièces du même utilisateur (`TradeWithSelf`). Elle devient
+définitivement inacceptable dès qu'une des deux pièces change de propriétaire, même si la pièce revient
+ensuite (`StaleOffer`) : le maker l'annule et en crée une nouvelle.
+
+Ces règles sont implémentées par Hamza dans `trade_rules.rs` et vérifiées par `create_offer` puis `accept_offer` ; toute modification doit être
 reportée ici.
 
 ## 6. Scénarios

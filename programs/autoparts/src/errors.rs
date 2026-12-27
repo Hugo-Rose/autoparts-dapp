@@ -42,4 +42,8 @@ pub enum ErrorCode {
     NotTakerPartOwner,
     #[msg("A part cannot be traded with itself")]
     SamePartTrade,
+    #[msg("Both parts belong to the same user")]
+    TradeWithSelf,
+    #[msg("A part changed owner since this offer was created")]
+    StaleOffer,
 }

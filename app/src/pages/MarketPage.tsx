@@ -11,12 +11,13 @@ import { configPda, offerPda, useProgram, userPda } from "../solana/program";
 
 export function MarketPage() {
   const { publicKey } = useWallet();
+  const myOffers = useMyOffers();
 
   return (
     <>
-      {publicKey && <CreateOfferSection />}
+      {publicKey && <CreateOfferSection onCreated={myOffers.refresh} />}
       {publicKey && <IncomingOffersSection />}
-      {publicKey && <MyOffersSection />}
+      {publicKey && <MyOffersSection myOffers={myOffers} />}
       {!publicKey && (
         <section className="card">
           <p className="muted">Connectez votre wallet pour accéder au marché.</p>
@@ -26,22 +27,29 @@ export function MarketPage() {
   );
 }
 
-function CreateOfferSection() {
+function CreateOfferSection({ onCreated }: { onCreated: () => void }) {
   const { program } = useProgram();
   const { publicKey } = useWallet();
   const parts = useMyParts();
   const { state, run } = useTransaction();
   const [makerPartAddr, setMakerPartAddr] = useState("");
   const [takerPartAddr, setTakerPartAddr] = useState("");
+  const [error, setError] = useState<string>();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(undefined);
     if (!publicKey) return;
     const makerPart = new PublicKey(makerPartAddr);
-    const takerPart = new PublicKey(takerPartAddr);
+    let takerPart: PublicKey;
+    try {
+      takerPart = new PublicKey(takerPartAddr.trim());
+    } catch {
+      return setError("Adresse de la pièce souhaitée invalide.");
+    }
     const offer = offerPda(publicKey, makerPart);
 
-    await run(
+    const ok = await run(
       () =>
         program.methods
           .createOffer()
@@ -57,6 +65,10 @@ function CreateOfferSection() {
           .rpc(),
       "Offre créée."
     );
+    if (ok) {
+      setTakerPartAddr("");
+      onCreated();
+    }
   };
 
   return (
@@ -82,10 +94,11 @@ function CreateOfferSection() {
             placeholder="Adresse du compte Part"
           />
         </label>
-        <button type="submit" disabled={state.pending || !makerPartAddr || !takerPartAddr}>
+        <button type="submit" disabled={state.pending || !makerPartAddr || !takerPartAddr.trim()}>
           Créer l'offre
         </button>
       </form>
+      {error && <p className="notice notice--error">{error}</p>}
       <TxStatus state={state} />
     </section>
   );
@@ -146,10 +159,9 @@ function IncomingOffersSection() {
   );
 }
 
-function MyOffersSection() {
+function MyOffersSection({ myOffers }: { myOffers: ReturnType<typeof useMyOffers> }) {
   const { program } = useProgram();
   const { publicKey } = useWallet();
-  const myOffers = useMyOffers();
   const { state, run } = useTransaction();
 
   const cancel = async (offerAddr: PublicKey) => {

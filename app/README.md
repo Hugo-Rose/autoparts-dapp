@@ -34,6 +34,7 @@ connecté comme admin, puis « S'enregistrer » crée le profil.
 | `#/` | **Mes pièces** : pièces du wallet connecté (filtre `memcmp` sur `owner`), compteur n / 4 |
 | `#/new` | **Nouvelle pièce** : nom, catégorie, valeur, document → upload IPFS → `mint_part` → fiche JSON publiée sur IPFS |
 | `#/part/<adresse>` | **Pièce** : détails, historique des propriétaires, transfert (propriétaire uniquement), fiche JSON |
+| `#/market` | **Marché** : proposer un échange, accepter une offre reçue, annuler ses offres |
 
 La page d'une pièce est lisible **sans wallet** : un acheteur peut vérifier une pièce à partir de son adresse.
 
@@ -64,7 +65,7 @@ du programme : `npm run sync-idl` (la CI échoue si la copie n'est plus à jour)
 ```
 src/
 ├── main.tsx              # polyfill Buffer + fournisseurs wallet
-├── App.tsx               # routage par hash (#/, #/new, #/part/<adresse>)
+├── App.tsx               # routage par hash (#/, #/new, #/part/<adresse>, #/market)
 ├── config.ts             # RPC, passerelle IPFS
 ├── solana/               # WalletContext, client Anchor + PDA, lecture des comptes
 ├── components/           # Layout, panneau d'état, retour de transaction

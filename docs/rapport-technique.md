@@ -4,8 +4,8 @@ Traçabilité de pièces automobiles sur Solana · Projet Web3 SUPINFO
 
 | Partie | Auteur | Sections |
 | --- | --- | --- |
-| A – cycle de vie des pièces | Hugo | 1 à 6 |
-| B – échanges et règles temporelles | Hamza | 7 et suivantes (à rédiger, tâche B8) |
+| A – cycle de vie des pièces | Hugo | 1 à 8 |
+| B – échanges et règles temporelles | Hamza | 9 à 14 |
 
 ---
 
@@ -16,7 +16,8 @@ Traçabilité de pièces automobiles sur Solana · Projet Web3 SUPINFO
  ┌──────────────────────────┐   tx signées  ┌───────────────────────────────────┐
  │ Phantom (wallet adapter) │ ────────────▶ │ initialize · update_config        │
  │ client @anchor-lang/core │ ◀──────────── │ register_user · mint_part         │
- │ écrans pièces            │  lecture RPC  │ transfer_part · (partie B : offres)│
+ │ écrans pièces            │  lecture RPC  │ transfer_part · create_offer      │
+ │                          │               │ cancel_offer · accept_offer       │
  └────────────┬─────────────┘               └───────────────────────────────────┘
               │ /pinata (proxy du serveur Vite, clé côté serveur)
               ▼
@@ -28,7 +29,7 @@ Traçabilité de pièces automobiles sur Solana · Projet Web3 SUPINFO
 - **Client** : le même client TypeScript `@anchor-lang/core` sert aux tests et au front ; il est typé
   à partir de l'IDL généré par `anchor build`.
 - **Stockage décentralisé** : IPFS via Pinata, pour les documents et les fiches de métadonnées.
-- **Qualité** : 38 tests Mocha sur validateur local, CI GitHub Actions (build sans warning, tests,
+- **Qualité** : 67 tests Mocha (38 en partie A, 29 en partie B) sur validateur local, CI GitHub Actions (build sans warning, tests,
   lint et build du front, cohérence de l'IDL embarqué dans le front).
 
 La chaîne est la **source de vérité** : tout ce qui conditionne une règle (propriétaire, compteurs,
@@ -263,7 +264,7 @@ Le marché d'échange repose sur un compte supplémentaire :
 
 | Compte | Seeds | Champs | Taille |
 | --- | --- | --- | --- |
-| `TradeOffer` | `["offer", maker, maker_part]` | `maker`, `maker_part`, `taker_part`, `taker`, `created_at`, `bump` | 146 o |
+| `TradeOffer` | `["offer", maker, maker_part]` | `maker`, `maker_part`, `taker_part`, `taker`, `created_at`, `bump` | 145 o |
 
 Une seule offre active par couple (maker, maker_part) : le maker doit annuler une offre existante avant
 d'en créer une nouvelle pour la même pièce. L'offre est ciblée (elle désigne explicitement le taker et sa
@@ -295,7 +296,7 @@ pour ne pas être impactés par la partie B.
 
 La page d'une pièce affiche un indicateur en temps réel : « Verrouillée (Xm Ys) », « Cooldown (Xm Ys) »
 ou « Disponible ». Le composant `TimingStatus` calcule le temps restant depuis `lockedUntil` et
-`lastActionAt` côté client.
+`lastActionAt` côté client, avec le cooldown lu dans `Config`, et se met à jour chaque seconde.
 
 ## 11. Instructions d'échange
 
@@ -304,7 +305,10 @@ ou « Disponible ». Le composant `TimingStatus` calcule le temps restant depuis
 1. Vérifie que le maker possède `maker_part` (`has_one = owner`).
 2. Vérifie que les deux pièces sont différentes (`SamePartTrade`).
 3. Vérifie cooldown et lock sur les deux pièces (`require_tradeable`).
-4. Crée le PDA `TradeOffer` avec le taker déduit du propriétaire actuel de `taker_part`.
+4. Refuse une offre entre deux pièces du même utilisateur (`TradeWithSelf`).
+5. Vérifie les règles de conversion C1 à C3 (`trade_rules::require_exchangeable`) : une offre que
+   personne ne pourrait accepter n'est jamais créée.
+6. Crée le PDA `TradeOffer` avec le taker déduit du propriétaire actuel de `taker_part`.
 
 ### `cancel_offer`
 
@@ -317,8 +321,10 @@ L'instruction la plus complexe du programme :
 
 1. **Vérifications temporelles** : les deux pièces doivent être hors cooldown et hors lock (C5).
 2. **Vérifications de propriété** : le maker possède toujours `maker_part`, le taker (signataire)
-   possède toujours `taker_part`.
-3. **Règles de conversion** (C1 à C4) :
+   possède toujours `taker_part`. Aucune des deux pièces n'a changé de propriétaire depuis la création
+   de l'offre (`last_transfer_at <= created_at`, sinon `StaleOffer`) : sans ce contrôle, une ancienne
+   offre redeviendrait acceptable si la pièce revenait à son propriétaire.
+3. **Règles de conversion** (C1 à C4), revérifiées avec la même fonction que `create_offer` :
    - C1 : même catégorie → échange libre, pas de condition de valeur.
    - C2 : catégories voisines (écart d'un niveau) → la pièce de niveau inférieur doit avoir une
      valeur ≥ celle de niveau supérieur (`InsufficientValue`).
@@ -330,7 +336,7 @@ L'instruction la plus complexe du programme :
    les deux pièces chez leur nouveau propriétaire.
 6. L'offre est fermée (`close = maker`).
 
-Le calcul de l'écart de niveau utilise `PartType::level()` (1 à 3) et une différence absolue.
+Le calcul de l'écart de niveau utilise `PartType::level()` (1 à 3) et la différence entre le niveau supérieur et le niveau inférieur.
 L'atomicité est garantie par Solana : si une vérification échoue, toute la transaction est annulée.
 
 ## 12. Front-end du marché (B7)
@@ -363,7 +369,8 @@ par le routeur hash existant.
 
 ### Tests cooldown et lock (`timing.test.ts`, B5)
 
-6 tests avec des durées courtes (2 secondes) :
+10 tests. Les transferts utilisent des durées courtes (2 secondes) ; les tests sur les offres changent la
+configuration entre deux actions, sans attente :
 
 | Test | Résultat attendu |
 | --- | --- |
@@ -373,44 +380,59 @@ par le routeur hash existant.
 | Re-transfert après expiration du lock | Succès |
 | Vérification de `locked_until` | Valeur cohérente avec `now + lock_secs` |
 | Cooldown=0 et lock=0 | Transferts chaînés immédiats |
+| `create_offer` pendant le cooldown | `CooldownActive` |
+| `create_offer` avec une pièce verrouillée (maker ou taker) | `PartLocked` |
+| `accept_offer` pendant le cooldown | `CooldownActive` |
+| Verrou après échange | Les deux pièces sont bloquées chez leur nouveau propriétaire |
 
 ### Tests offres et conversion (`trade.test.ts`, B6)
 
-13 tests :
+19 tests :
 
 | Test | Règle | Résultat attendu |
 | --- | --- | --- |
 | Création d'offre avec données correctes | — | Compte créé |
 | Offre pour une pièce non possédée | — | `NotPartOwner` |
 | Offre d'une pièce avec elle-même | — | `SamePartTrade` |
+| Offre entre deux pièces du même utilisateur | — | `TradeWithSelf` |
 | Annulation par le maker | — | Compte fermé |
 | Annulation par un tiers | — | `NotOfferMaker` |
 | Échange même catégorie (C1) | C1 | Swap réussi |
 | Historique des propriétaires après échange | R5 | Anciens propriétaires enregistrés |
-| Catégories voisines, valeur OK (C2) | C2 | Swap réussi |
-| Catégories voisines, valeur insuffisante (C2) | C2 | `InsufficientValue` |
-| Occasion ↔ Certifiée (C3) | C3 | `CategoryGapTooLarge` |
+| Reconditionnée ↔ Certifiée, valeur OK | C2 | Swap réussi |
+| Occasion ↔ Reconditionnée, valeur OK | C2 | Swap réussi |
+| Catégories voisines, valeur insuffisante | C2 | `InsufficientValue` dès `create_offer` |
+| Occasion ↔ Certifiée | C3 | `CategoryGapTooLarge` dès `create_offer` |
 | Catégories inchangées après échange (C4) | C4 | `partType` identique |
 | Compteurs inchangés (R2) | R2 | `partCount` stable |
 | Fermeture de l'offre après acceptation | — | Compte nul |
+| Pièce du taker transférée après l'offre | — | `NotTakerPartOwner` |
+| Pièce du maker transférée après l'offre | — | `NotPartOwner` |
+| Pièce du maker partie puis revenue | — | `StaleOffer` |
+| Pièce du taker partie puis revenue | — | `StaleOffer` |
 
 ### Couverture des erreurs de la partie B
 
 | Code | Test(s) |
 | --- | --- |
-| `CooldownActive` | Transfert immédiat après mint |
-| `PartLocked` | Re-transfert après acquisition |
+| `CooldownActive` | Transfert immédiat après mint ; `create_offer` et `accept_offer` pendant le cooldown |
+| `PartLocked` | Re-transfert après acquisition ; `create_offer` sur une pièce verrouillée |
 | `CategoryGapTooLarge` | Occasion ↔ Certifiée |
 | `InsufficientValue` | Reconditionnée (300) ↔ Certifiée (450) |
 | `NotOfferMaker` | Annulation par un tiers |
-| `NotTakerPartOwner` | Implicitement par contrainte Anchor |
+| `NotTakerPartOwner` | Acceptation après transfert de la pièce du taker |
 | `SamePartTrade` | Offre d'une pièce avec elle-même |
+| `TradeWithSelf` | Offre entre deux pièces du même utilisateur |
+| `StaleOffer` | Acceptation après le départ puis le retour d'une pièce |
 
 ## 14. Limites connues de la partie B
 
-- Le front ne rafraîchit pas automatiquement le compteur de timing : le composant `TimingStatus`
-  calcule le temps restant au chargement de la page, mais ne se met pas à jour en temps réel
-  (il faudrait un `setInterval`).
+- Le temps restant affiché par `TimingStatus` dépend de l'horloge du navigateur ; seule celle du réseau
+  fait foi pour le programme.
+- Une offre périmée reste visible dans le marché, et son compte reste ouvert, jusqu'à son annulation par
+  le maker ; la tentative d'acceptation échoue avec un message explicite.
+- `StaleOffer` compare des horodatages à la seconde : avec `lock_secs = 0`, un aller-retour dans la seconde
+  de création de l'offre ne serait pas détecté. Le verrou de 10 minutes exclut ce cas.
 - Les offres sont chargées en totalité puis filtrées côté client : sur un réseau avec beaucoup
   d'offres, un filtre `memcmp` RPC serait plus performant.
 - Il n'y a pas de notification lorsqu'une offre est reçue : le taker doit consulter la page Marché.
