@@ -942,6 +942,16 @@ export type Autoparts = {
       "code": 6015,
       "name": "samePartTrade",
       "msg": "A part cannot be traded with itself"
+    },
+    {
+      "code": 6016,
+      "name": "tradeWithSelf",
+      "msg": "Both parts belong to the same user"
+    },
+    {
+      "code": 6017,
+      "name": "staleOffer",
+      "msg": "A part changed owner since this offer was created"
     }
   ],
   "types": [

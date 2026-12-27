@@ -3,7 +3,7 @@ use anchor_lang::prelude::*;
 use crate::{
     constants::{CONFIG_SEED, OFFER_SEED, PART_SEED, USER_SEED},
     errors::ErrorCode,
-    instructions::timing,
+    instructions::{timing, trade_rules},
     state::{Config, Part, TradeOffer, UserProfile},
 };
 
@@ -62,6 +62,10 @@ pub fn handle_accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
     let taker_part = &mut ctx.accounts.taker_part;
     let now = Clock::get()?.unix_timestamp;
 
+    // Neither part may have changed owner since the offer was created.
+    trade_rules::require_offer_current(&ctx.accounts.offer, maker_part)?;
+    trade_rules::require_offer_current(&ctx.accounts.offer, taker_part)?;
+
     // C5: both parts must be out of cooldown and unlocked.
     timing::require_tradeable(maker_part, config, now)?;
     timing::require_tradeable(taker_part, config, now)?;
@@ -72,25 +76,9 @@ pub fn handle_accept_offer(ctx: Context<AcceptOffer>) -> Result<()> {
         ErrorCode::SamePartTrade
     );
 
-    // ---- Category conversion rules (C1–C4) ----
-    let maker_level = maker_part.part_type.level();
-    let taker_level = taker_part.part_type.level();
-    let gap = (maker_level as i8 - taker_level as i8).unsigned_abs();
-
-    // C3: Occasion <-> Certifiee (gap of 2) is forbidden.
-    require!(gap <= 1, ErrorCode::CategoryGapTooLarge);
-
-    // C2: if levels differ by 1, the lower-level part must have value >= the higher-level part.
-    if gap == 1 {
-        let (lower, higher) = if maker_level < taker_level {
-            (maker_part.value, taker_part.value)
-        } else {
-            (taker_part.value, maker_part.value)
-        };
-        require!(lower >= higher, ErrorCode::InsufficientValue);
-    }
-    // C1: same category -> free exchange (no value check).
+    // C1-C3: category conversion rules.
     // C4: categories never change, only owners swap.
+    trade_rules::require_exchangeable(maker_part, taker_part)?;
 
     // ---- Atomic swap ----
     let maker_key = ctx.accounts.offer.maker;
