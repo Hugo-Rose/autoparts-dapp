@@ -515,3 +515,22 @@ Ordre suivi : A9 avant A8 (autorisé par les dépendances) pour tester `mint_par
   - *Comment éviter les conflits sur `lib.rs` et `errors.rs` ?* Chacun ajoute uniquement ses lignes et rebase sur `main` juste avant la PR ; la protection exige en plus une branche à jour (#18).
 - **Points ouverts / dette technique**
   - Le tableau GitHub Projects n'est pas créé : le jeton `gh` n'a pas le scope `project` (`gh auth refresh -s project` pour l'ajouter).
+
+## Partie B – Marché d'échange et règles temporelles (B1 à B9) · PR #29 (https://github.com/Hugo-Rose/autoparts-dapp/pull/29)
+
+- **Ce qui a été fait** : compte `TradeOffer` ; `timing.rs` branché sur `transfer_part` ; `create_offer`, `cancel_offer`, `accept_offer` ; tests `timing.test.ts` et `trade.test.ts` ; écran Marché et statut cooldown/lock ; sections 9 à 14 du rapport ; matrice de couverture.
+- **Organisation** : les 9 tâches ont été livrées dans une seule PR, approuvée par Hugo et fusionnée avec une CI verte. Les issues #19 à #27 sont fermées.
+- **Contraintes du sujet couvertes** : 2, 3, 4 et 6.
+- **Écart avec le plan** : pas de bankrun ; les durées sont réduites avec `update_config`.
+
+## Suivi 5 – Finitions de la partie B · branche `fix/partie-b-finitions`
+
+- **Ce qui a été fait**
+  - `trade_rules.rs` : règles C1 à C3 partagées par `create_offer` et `accept_offer`. Une offre impossible à accepter est refusée dès sa création.
+  - `TradeWithSelf` (6016) : pas d'offre entre deux pièces du même utilisateur.
+  - `StaleOffer` (6017) : une offre antérieure au dernier transfert d'une des deux pièces n'est plus acceptable.
+  - Front : message si l'adresse saisie est invalide, « Mes offres » rafraîchie après création, cooldown lu dans `Config`.
+  - Documentation : nombre de tests, taille de `TradeOffer` (145 octets), mentions de bankrun, page Marché.
+- **Pourquoi ces choix** : `StaleOffer` compare `Part.last_transfer_at` à `TradeOffer.created_at`, deux champs déjà présents : la structure des comptes ne change pas.
+- **Tests ajoutés** : 9 (4 dans `timing.test.ts`, 5 dans `trade.test.ts`), 67 au total.
+- **Points ouverts** : parcours Phantom du marché à vérifier à la main avec deux wallets.

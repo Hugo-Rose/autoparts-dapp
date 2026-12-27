@@ -38,6 +38,7 @@ autoparts-dapp/
 │       ├── mint_part.rs        # Hugo
 │       ├── transfer_part.rs    # Hugo
 │       ├── timing.rs           # Hamza (helpers cooldown / lock)
+│       ├── trade_rules.rs      # Hamza (règles de conversion, offres périmées)
 │       ├── create_offer.rs     # Hamza
 │       ├── cancel_offer.rs     # Hamza
 │       └── accept_offer.rs     # Hamza
@@ -45,7 +46,7 @@ autoparts-dapp/
 │   ├── helpers.ts              # Hugo
 │   ├── parts.test.ts           # Hugo
 │   ├── transfer.test.ts        # Hugo
-│   ├── timing.test.ts          # Hamza (bankrun, avance de l'horloge)
+│   ├── timing.test.ts          # Hamza (durées courtes via update_config)
 │   └── trade.test.ts           # Hamza
 ├── metadata/                   # Hugo : exemples JSON + script d'upload IPFS
 ├── app/                        # socle et écrans pièces Hugo, écrans marché Hamza
@@ -65,7 +66,7 @@ Stratégie de branches (GitHub Flow) :
 - Branches courtes (2 à 3 jours maximum), rebasées sur `main` avant fusion pour limiter les conflits dans `lib.rs` et `errors.rs`.
 - Un tag par jalon : `v0.1-setup`, `v0.5-partie-a` (démo pièces de bout en bout), `v1.0-rendu`.
 
-Tests des contraintes temporelles : utiliser `solana-bankrun` (ou LiteSVM) pour avancer l’horloge, plutôt que d’attendre 5 et 10 minutes réelles. Les durées sont stockées dans le compte `Config` pour rester paramétrables.
+Tests des contraintes temporelles : réduire les durées avec `update_config` plutôt que d’attendre 5 et 10 minutes réelles (choix final ; `solana-bankrun` était envisagé au départ). Les durées sont stockées dans le compte `Config` pour rester paramétrables.
 
 ## Tâches par membre
 
@@ -98,7 +99,7 @@ Vingt-trois tâches : 14 en partie A pour Hugo, 9 en partie B pour Hamza. Chaque
 | B2 | Helpers cooldown 5 min et lock 10 min, branchés sur mint et transfert | `feat/timing` | A8 |
 | B3 | `create_offer` et `cancel_offer` | `feat/offers` | B1, B2 |
 | B4 | `accept_offer` : échange atomique et règles de conversion | `feat/accept-offer` | A3, B3 |
-| B5 | Tests cooldown et lock avec bankrun | `test/timing` | B2 |
+| B5 | Tests cooldown et lock | `test/timing` | B2 |
 | B6 | Tests offres, échanges, règles de conversion, cas d’erreur | `test/trade` | B4 |
 | B7 | Écrans marché et offres, affichage du cooldown et du lock restants | `feat/app-market` | B4 |
 | B8 | Rapport technique : sections échanges et temps | `docs/rapport-b` | B6 |

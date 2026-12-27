@@ -44,7 +44,7 @@ Règles principales :
 ## Stack
 
 - **Programme on-chain** : Rust, [Anchor](https://www.anchor-lang.com/), Solana
-- **Tests** : TypeScript, Mocha/Chai, `solana-bankrun` pour les règles temporelles
+- **Tests** : TypeScript, Mocha/Chai sur `solana-test-validator` ; durées réduites via `update_config` pour les règles temporelles
 - **Stockage décentralisé** : IPFS via Pinata
 - **Front** : React + Vite, `@solana/wallet-adapter` (Phantom), client Anchor `@anchor-lang/core` (le même que les tests)
 - **CI** : GitHub Actions
@@ -104,10 +104,11 @@ programs/autoparts/src/
     ├── mint_part.rs      # crée une pièce (partie A)
     ├── transfer_part.rs  # transfère une pièce (partie A, timing B)
     ├── timing.rs         # helpers cooldown/lock (partie B)
+    ├── trade_rules.rs    # règles de conversion, offres périmées (partie B)
     ├── create_offer.rs   # crée une offre d'échange (partie B)
     ├── cancel_offer.rs   # annule une offre (partie B)
     └── accept_offer.rs   # accepte une offre, swap atomique (partie B)
-tests/                # 57 tests Mocha/TypeScript (*.test.ts)
+tests/                # 67 tests Mocha/TypeScript (*.test.ts)
 metadata/             # format JSON des métadonnées et script d'upload IPFS (Pinata)
 app/                  # front React + Vite (voir app/README.md)
 docs/
@@ -131,5 +132,5 @@ Détails (Phantom sur localnet, variables `VITE_*`, synchronisation de l'IDL) : 
 - [Plan de répartition](docs/plan.md) — tâches, branches, responsabilités
 - [Cas d'usage](docs/cas-usage.md) — acteurs, règles métier, scénarios, règles de conversion
 - [Rapport technique](docs/rapport-technique.md) — architecture, modèle de données, instructions, tests
-- [Matrice de couverture](docs/couverture.md) — 57 tests, tous les codes d'erreur couverts
+- [Matrice de couverture](docs/couverture.md) — 67 tests, tous les codes d'erreur couverts
 - [Journal des PR](docs/journal-pr.md) — historique des pull requests
