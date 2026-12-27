@@ -2,6 +2,7 @@ import { expect } from "chai";
 import {
   acceptOffer,
   cancelOffer,
+  chainTime,
   createOffer,
   DEFAULTS,
   ensureConfig,
@@ -60,6 +61,14 @@ describe("trade: create_offer and cancel_offer (B3)", () => {
     const { part } = await mintPart(alice);
 
     await expectAnchorError(createOffer(alice, part, part), "SamePartTrade");
+  });
+
+  it("rejects an offer between two parts of the same user (TradeWithSelf)", async () => {
+    const alice = await newRegisteredUser();
+    const { part: first } = await mintPart(alice);
+    const { part: second } = await mintPart(alice);
+
+    await expectAnchorError(createOffer(alice, first, second), "TradeWithSelf");
   });
 
   it("cancels an offer and returns rent to maker", async () => {
@@ -170,11 +179,9 @@ describe("trade: accept_offer and category rules (B4)", () => {
       value: 450,
     });
 
-    const offerAddr = await createOffer(alice, alicePart, bobPart);
-    await expectAnchorError(
-      acceptOffer(bob, offerAddr, alicePart, bobPart, alice.publicKey),
-      "InsufficientValue"
-    );
+    // Refused at creation, in both directions.
+    await expectAnchorError(createOffer(alice, alicePart, bobPart), "InsufficientValue");
+    await expectAnchorError(createOffer(bob, bobPart, alicePart), "InsufficientValue");
   });
 
   it("rejects Occasion <-> Certifiee (C3, CategoryGapTooLarge)", async () => {
@@ -189,11 +196,9 @@ describe("trade: accept_offer and category rules (B4)", () => {
       value: 100,
     });
 
-    const offerAddr = await createOffer(alice, alicePart, bobPart);
-    await expectAnchorError(
-      acceptOffer(bob, offerAddr, alicePart, bobPart, alice.publicKey),
-      "CategoryGapTooLarge"
-    );
+    // Refused at creation, in both directions.
+    await expectAnchorError(createOffer(alice, alicePart, bobPart), "CategoryGapTooLarge");
+    await expectAnchorError(createOffer(bob, bobPart, alicePart), "CategoryGapTooLarge");
   });
 
   it("does not change part categories after exchange (C4)", async () => {
@@ -268,4 +273,70 @@ describe("trade: accept_offer and category rules (B4)", () => {
     const partA = await program.account.part.fetch(alicePart);
     expect(partA.owner.toBase58()).to.equal(bob.publicKey.toBase58());
   });
+
+  it("rejects acceptance once the taker part changed hands (NotTakerPartOwner)", async () => {
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const carol = await newRegisteredUser();
+    const { part: alicePart } = await mintPart(alice);
+    const { part: bobPart } = await mintPart(bob);
+    const offerAddr = await createOffer(alice, alicePart, bobPart);
+    await transferPart(bob, bobPart, carol.publicKey);
+
+    // Bob no longer owns the part; Carol owns it but the offer targets Bob.
+    for (const taker of [bob, carol]) {
+      await expectAnchorError(
+        acceptOffer(taker, offerAddr, alicePart, bobPart, alice.publicKey),
+        "NotTakerPartOwner"
+      );
+    }
+  });
+
+  it("rejects acceptance once the maker part changed hands (NotPartOwner)", async () => {
+    const alice = await newRegisteredUser();
+    const bob = await newRegisteredUser();
+    const carol = await newRegisteredUser();
+    const { part: alicePart } = await mintPart(alice);
+    const { part: bobPart } = await mintPart(bob);
+    const offerAddr = await createOffer(alice, alicePart, bobPart);
+    await transferPart(alice, alicePart, carol.publicKey);
+
+    await expectAnchorError(
+      acceptOffer(bob, offerAddr, alicePart, bobPart, alice.publicKey),
+      "NotPartOwner"
+    );
+  });
+
+  // Each side in turn sends its part away and gets it back after the offer.
+  for (const side of ["maker", "taker"] as const) {
+    it(`rejects an old offer after the ${side} part left and came back (StaleOffer)`, async () => {
+      const alice = await newRegisteredUser();
+      const bob = await newRegisteredUser();
+      const carol = await newRegisteredUser();
+      const { part: alicePart } = await mintPart(alice);
+      const { part: bobPart } = await mintPart(bob);
+      const offerAddr = await createOffer(alice, alicePart, bobPart);
+      const { createdAt } = await program.account.tradeOffer.fetch(offerAddr);
+
+      // Timestamps are in seconds: let the chain clock move past the creation.
+      while ((await chainTime()) <= createdAt.toNumber()) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const [owner, part] = side === "maker" ? [alice, alicePart] : [bob, bobPart];
+      await transferPart(owner, part, carol.publicKey);
+      await transferPart(carol, part, owner.publicKey);
+
+      await expectAnchorError(
+        acceptOffer(bob, offerAddr, alicePart, bobPart, alice.publicKey),
+        "StaleOffer"
+      );
+
+      // The maker can still withdraw it and make a new offer, which works.
+      await cancelOffer(alice, offerAddr);
+      await createOffer(alice, alicePart, bobPart);
+      await acceptOffer(bob, offerAddr, alicePart, bobPart, alice.publicKey);
+      const data = await program.account.part.fetch(alicePart);
+      expect(data.owner.toBase58()).to.equal(bob.publicKey.toBase58());
+    });
+  }
 });
