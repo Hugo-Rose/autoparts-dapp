@@ -9,6 +9,7 @@ import { explorerUrl, formatDate, formatEuros, ipfsUrl, shortKey } from "../lib/
 import { uploadJsonToIpfs } from "../lib/ipfs";
 import { href } from "../lib/router";
 import { useTransaction } from "../lib/useTransaction";
+import { useConfig } from "../solana/accounts";
 import { usePart } from "../solana/parts";
 import { configPda, useProgram, userPda } from "../solana/program";
 
@@ -98,6 +99,8 @@ export function PartDetailPage({ address }: { address: string }) {
 }
 
 function TimingStatus({ lockedUntil, lastActionAt }: { lockedUntil: number; lastActionAt: number }) {
+  const config = useConfig();
+  const cooldownSecs = config.data?.cooldownSecs.toNumber();
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
 
   useEffect(() => {
@@ -106,8 +109,7 @@ function TimingStatus({ lockedUntil, lastActionAt }: { lockedUntil: number; last
   }, []);
 
   const lockRemaining = Math.max(0, lockedUntil - now);
-  const cooldownEnd = lastActionAt + 300; // DEFAULT_COOLDOWN_SECS
-  const cooldownRemaining = Math.max(0, cooldownEnd - now);
+  const cooldownRemaining = cooldownSecs === undefined ? 0 : Math.max(0, lastActionAt + cooldownSecs - now);
 
   if (lockRemaining > 0) {
     const min = Math.floor(lockRemaining / 60);
@@ -118,6 +120,9 @@ function TimingStatus({ lockedUntil, lastActionAt }: { lockedUntil: number; last
     const min = Math.floor(cooldownRemaining / 60);
     const sec = cooldownRemaining % 60;
     return <span className="tag tag--warn">Cooldown ({min}m{sec.toString().padStart(2, "0")}s)</span>;
+  }
+  if (cooldownSecs === undefined) {
+    return <span className="muted">{config.loading ? "Chargement…" : "Cooldown indisponible"}</span>;
   }
   return <span className="tag tag--ok">Disponible</span>;
 }
